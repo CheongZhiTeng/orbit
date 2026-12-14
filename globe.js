@@ -54,7 +54,25 @@ function createGlobe(canvas, state) {
         vertexShader:
           'varying vec3 n; varying vec3 eye; void main(){vec4 p=modelViewMatrix*vec4(position,1.);eye=-p.xyz;n=normalMatrix*normal;gl_Position=projectionMatrix*p;}',
         fragmentShader:
-          'uniform vec3 tint,warm; varying vec3 n,eye; void main(){float rim=1.-max(0.,dot(normalize(n),normalize(eye)));gl_FragColor=vec4(vec3(.009)+tint*(.018*rim+.47*pow(rim,6.)),1.);}',
+          'uniform vec3 tint,warm; varying vec3 n,eye; void main(){float rim=1.-max(0.,dot(normalize(n),normalize(eye)));gl_FragColor=vec4(vec3(.013,.019,.023)+tint*(.022*rim+.72*pow(rim,5.)),1.);}',
+      }),
+    ),
+  );
+  // A thin scattering shell follows the limb without a fullscreen bloom pass.
+  const atmosphere = add(
+    new T.Mesh(
+      new T.SphereGeometry(2.16, 72, 48),
+      new T.ShaderMaterial({
+        side: T.BackSide,
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        vertexShader: `varying vec3 n,eye;
+      void main(){ vec4 p=modelViewMatrix*vec4(position,1.);
+        eye=-p.xyz; n=normalMatrix*normal; gl_Position=projectionMatrix*p; }`,
+        fragmentShader: `varying vec3 n,eye;
+      void main(){float f=abs(dot(normalize(n),normalize(eye)));
+        gl_FragColor=vec4(1.,.86,.08,.4*pow(smoothstep(.06,.39,f),4.));}`,
       }),
     ),
   );
@@ -196,7 +214,7 @@ function createGlobe(canvas, state) {
   const rings = [0, 1, 2].map((j) => {
     const group = add(new T.Group(), scene);
     group.rotation.set(0.21 + j * 0.085, 0.1, [-0.32, 0.46, 0.12][j], 'ZXY');
-    const radius = 2.63 + j * 0.36;
+    const radius = 2.48 + j * 0.29;
     function orbit(a, r = radius) {
       return [Math.cos(a) * r, 0, Math.sin(a) * r];
     }
@@ -290,13 +308,11 @@ function createGlobe(canvas, state) {
   function resize() {
     const w = innerWidth,
       h = Math.max(innerHeight, document.querySelector('main').offsetHeight);
-    const top = document.getElementById('hud').getBoundingClientRect().bottom;
-    const bottom = document.getElementById('readings').getBoundingClientRect().top;
-    centerY = (top + bottom) / 2 + scrollY;
+    const stage = document.getElementById('stage').getBoundingClientRect();
+    centerY = stage.top + stage.height / 2;
     const diameter = Math.min(
-      w * (w <= 768 ? 0.85 : 0.81),
-      Math.max(132, (bottom - top) * (w < 769 ? 1.05 : w < 1050 ? 1.55 : 2.22)),
-      h * 1.17,
+      w * (w < 600 ? 1.03 : w <= 1040 ? 0.9 : 0.67),
+      stage.height * (stage.height < 660 ? 1.12 : 1.2),
     );
     camera.fov = (2 * Math.atan((3.35 * h) / (9 * diameter))) / rad;
     camera.aspect = w / h;
@@ -340,13 +356,18 @@ function createGlobe(canvas, state) {
       world.quaternion.copy(start).slerp(end, 1 - focus * focus * (3 - 2 * focus));
     } else if (!drag) {
       hold -= dt;
-      if (hold <= 0) world.rotateY(speed * 0.045);
+      if (hold <= 0 && state.layers.preferences.rotate) world.rotateY(speed * 0.045);
     }
     color.set(state.color);
     heat.set(state.heat);
+    const layers = state.layers;
+    land.visible = layers.has('land');
+    coast.visible = layers.has('coast');
+    stars.visible = layers.has('stars');
     stars.rotation.y = t * 0.009;
     stars.material.opacity = state.night ? 0.98 : 0.6;
     dust.forEach((d, i) => {
+      d.visible = stars.visible;
       d.position.x = state.x * (i + 1) * 0.18 + Math.sin(t * (0.09 + state.wind * 0.004) + i) * 0.35;
       d.position.y = state.y * (i + 1) * 0.1;
       d.rotation.z = t * 0.002 * (i + 1);
@@ -359,10 +380,11 @@ function createGlobe(canvas, state) {
     assembly.visible = (elapsed >= 1 && elapsed < 2.25) || state.busy;
     assembly.scale.setScalar(intro ? 1 + 2.6 * (1 - build) : 1.01 + Math.max(0, 1 - state.boost) * 0.14);
     assembly.material.opacity = intro ? 1 - ramp(1.8, 0.45) : 0.44;
+    atmosphere.visible = build === 1;
     core.visible = build > 0;
     core.scale.setScalar(Math.max(0.001, build));
     for (const m of grid) {
-      m.visible = build > 0;
+      m.visible = build > 0 && layers.has('grid');
       m.scale.setScalar(2 * build);
       m.material.opacity = build * (0.145 + 0.28 * boost);
     }
@@ -373,7 +395,7 @@ function createGlobe(canvas, state) {
     scan.rotation.y += ((speed * tau) / 10) * (1 + boost * 2);
     scan.material.opacity = 0.035 + boost * 0.16;
     const path = flow.geometry.attributes.position;
-    flow.visible = located && elapsed > 3;
+    flow.visible = located && elapsed > 3 && layers.has('flow');
     for (let i = 0; i < path.count; i++) {
       const j = Math.floor(i / 28);
       const f = T.MathUtils.clamp(((t * 0.16 + j * 0.38) % 1.8) - (i % 28) * 0.009, 0, 1);
@@ -390,15 +412,15 @@ function createGlobe(canvas, state) {
     spin += speed * (1 + boost * 3 + (drag ? 0.6 : 0));
     rings.forEach(({ group, dots, satellite, tail, orbit }, j) => {
       const entry = ramp(2.6 + j * 0.14, 0.22);
-      group.visible = entry > 0;
+      group.visible = entry > 0 && layers.has('rings');
       group.scale.setScalar(0.68 + 0.32 * entry);
-      dots.material.opacity = 0.46 + 0.3 * boost + (drag ? 0.16 : 0);
+      dots.material.opacity = 0.36 + 0.3 * boost + (drag ? 0.16 : 0);
       dots.rotation.y += speed * (0.05 + 0.025 * j) * (1 + boost * 3) * (j === 1 ? -1 : 1);
       const a = spin * (0.22 + j * 0.065) + 2 * j;
       satellite.position.fromArray(orbit(-a));
       satellite.rotation.y = tail.rotation.y = a;
     });
-    pin.visible = located && elapsed > 3.1;
+    pin.visible = located && elapsed > 3.1 && layers.has('pin');
     pin.position.copy(target).multiplyScalar(2.025);
     pin.quaternion.setFromUnitVectors(temp.set(0, 0, 1), target);
     halos.forEach((h, j) => {
@@ -412,10 +434,41 @@ function createGlobe(canvas, state) {
       return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * canvas.clientHeight) / 2];
     };
     const p = pin.getWorldPosition(temp);
-    const visible = located && p.dot(camera.position) > 4.4;
-    const center = screen(new V());
-    const edge = screen(new V(2, 0, 0).applyQuaternion(camera.quaternion));
-    return { pin: visible ? screen(p) : null, center, r: Math.abs(edge[0] - center[0]) };
+    const projectedPin = pin.visible && p.dot(camera.position) > 4.4 ? screen(p) : null;
+    const center = screen(temp.set(0, 0, 0));
+    const edge = screen(temp.set(2, 0, 0).applyQuaternion(camera.quaternion));
+    return { pin: projectedPin, center, r: Math.abs(edge[0] - center[0]) };
   }
-  return { locate, frame, resize };
+  function zoom(factor) {
+    camera.position.setLength(
+      T.MathUtils.clamp(camera.position.length() * factor, controls.minDistance, controls.maxDistance),
+    );
+  }
+  function reset() {
+    controls.reset();
+    hold = 6;
+  }
+  function key(e) {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-'].includes(e.key)) return;
+    e.preventDefault();
+    focus = 0;
+    hold = 6;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+      world.rotateY(e.key === 'ArrowLeft' ? -0.15 : 0.15);
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown')
+      world.rotateX(e.key === 'ArrowUp' ? -0.15 : 0.15);
+    else zoom(e.key === '-' ? 1.19 : 0.84);
+  }
+  return {
+    locate,
+    frame,
+    resize,
+    zoom,
+    reset,
+    key,
+    cancel() {
+      focus = 0;
+      hold = 6;
+    },
+  };
 }

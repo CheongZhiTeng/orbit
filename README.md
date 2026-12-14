@@ -1,4 +1,4 @@
-# ORBIT — 3D Weather App 🌐
+# ORBIT V12 · Planetary Intelligence
 
 <p align="center">
     <img src="https://skillicons.dev/icons?i=js,html,css,threejs">
@@ -15,7 +15,13 @@ Open [O R B I T](https://orbit.endfield.link/) in a browser (recommended: Chrome
 
 ---
 
-## V11 · Orbital Atlas
+## Shared console
+
+Independent fan visualization. Use the four mode links above the globe. Search by place or decimal coordinates. The settings panel stores graphics and reduced-motion preferences locally. Toggle layers, drag or pinch, or focus the globe and use arrows and +/−. Escape dismisses drawers or exits clean view. On compact displays tap the location summary to inspect readings. See [data sources](DATA_SOURCES.md) and [progress](ORBIT_V12_PROGRESS.md).
+
+Serve the repository root with the command below. Run the smoke suite using Python Playwright and Chromium. For an authorized release review the feature diff and merge through the existing Pages publishing branch. Verify the Pages workflow, CNAME and relative assets. No build or secrets are needed.
+
+## Orbital Atlas
 
 The yellow land particles use Natural Earth (public domain) via world-atlas 2. The 1:50m land polygons supply the dots and 1:110m polygons supply coastline segments. The browser reads the packed local asset directly. Regenerate it only when changing the map, with Node and `world-atlas@2` and `topojson-client@3` available to `node tools/atlas.cjs`. The source license is included under assets/lib.
 
@@ -23,7 +29,7 @@ The yellow land particles use Natural Earth (public domain) via world-atlas 2. T
 
 The default search covers Johor, Malaysia. Enter a city or a latitude and longitude separated by a comma. Drag to rotate and scroll or pinch to zoom. Weather refreshes every 10 minutes while visible. The clock uses the selected location's time zone. Night lights, satellites and the wind waveform are decorative.
 
-The globe and its orbits live in `globe.js`. Screen effects live in `effects.js`. The shared animation loop and weather requests live in `script.js`. Reduced motion suppresses the startup sequence, automatic rotation, flashes and bursts. Three.js r128, OrbitControls and the Rajdhani and Share Tech Mono fonts are served locally with their licenses in `assets/lib`.
+The globe and its orbits live in `globe.js`. Screen effects live in `effects.js`. The shared animation loop and weather requests live in `script.js` and `weather.js`. `console.js` manages mode routing and layers. Reduced motion suppresses the startup sequence, automatic rotation, flashes and bursts. Three.js r128, OrbitControls and the Rajdhani and Share Tech Mono fonts are served locally with their licenses in `assets/lib`.
 
 ## ✅ Features
 

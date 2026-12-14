@@ -96,7 +96,7 @@ def exercise(p):
         assert p.locator("#sync").text_content() == f"13:45 · {report}"
         assert p.evaluate("window.ripples > 0") == bool(precipitation)
     p.wait_for_function("roll === null")
-    for mode, status in [("missing","NOT FOUND"), ("fail","OFFLINE"), ("aqi","SYSTEM ONLINE")]:
+    for mode, status in [("missing","NOT FOUND"), ("fail","STALE"), ("aqi","AVAILABLE")]:
         p.evaluate("search('Johor')")
         p.wait_for_function("roll === null")
         assert p.inner_text("#status") == status
@@ -104,8 +104,9 @@ def exercise(p):
     assert p.inner_text("#aqiDisp") == "--"
     mode = ""
     p.emulate_media(reduced_motion="reduce")
-    p.fill("input", "-12.4, -47.3")
-    p.press("input", "Enter")
+    p.click("#openSearch")
+    p.fill("#cityInput", "-12.4, -47.3")
+    p.press("#cityInput", "Enter")
     p.wait_for_function("coords.innerText.includes('12.40° S') && state.reduced")
     p.mouse.move(360,470)
     p.mouse.down()
@@ -113,6 +114,20 @@ def exercise(p):
     p.mouse.up()
     p.mouse.wheel(0,40)
     p.wait_for_function("!bgMusic.paused && !!globe")
+    p.click("#leftOpen")
+    p.click('label:has-text("Coastlines")')
+    p.keyboard.press("Escape")
+    assert p.evaluate("!state.layers.has('coast')")
+    p.evaluate("window.initial = globe")
+    for mode in ("weather", "satellite", "network", "earth") * 2:
+        p.click(f'a[href="#{mode}"]')
+        p.wait_for_function("mode => state.mode === mode", arg=mode)
+        p.keyboard.press("Escape")
+        assert p.evaluate("globe === initial")
+    p.click("#clean")
+    assert p.is_hidden("nav")
+    p.keyboard.press("Escape")
+    assert p.is_visible("nav")
     p.add_init_script("""HTMLCanvasElement.prototype.getContext = new Proxy(
         HTMLCanvasElement.prototype.getContext, {apply(t,s,a) {
             return a[0].includes('webgl') ? null : t.apply(s,a);

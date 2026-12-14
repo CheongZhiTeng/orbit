@@ -176,7 +176,7 @@ function createEffects(state) {
       pin,
     } = view;
     c.save();
-    if (!state.intro) weather(t, dt, x, y, r);
+    if (!state.intro && state.layers.has('weather')) weather(t, dt, x, y, r);
     c.strokeStyle = c.fillStyle = state.color;
     if (!state.reduced) {
       if (t >= nextPulse) {
@@ -185,7 +185,7 @@ function createEffects(state) {
       }
       const u = t - pulse;
       if (u >= 0 && u < 2) ring(x, y, r * (1 + u * 0.52), (0.19 + 0.53 * state.boost) * (1 - u / 2));
-      if (t >= meteorAt) {
+      if (state.layers.has('stars') && t >= meteorAt) {
         meteorAt = t + 8 + random() * 12;
         meteor = { t, x: w * (0.36 + random() * 0.72), y: h * random() * 0.38 };
       }
@@ -241,6 +241,7 @@ function createEffects(state) {
       c.stroke();
     }
     c.restore();
+    if (state.mode !== 'weather') return;
     wave.clearRect(0, 0, 300, 74);
     wave.strokeStyle = state.color;
     wave.lineWidth = 2;

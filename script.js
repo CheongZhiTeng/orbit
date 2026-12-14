@@ -21,6 +21,16 @@ startMusic();
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const state = {
+  mode: null,
+  selected: null,
+  weather: {
+    status: 'loading',
+    source: 'Open-Meteo',
+    coverage: 'Selected point',
+    fetchedAt: null,
+    epoch: null,
+    place: null,
+  },
   wind: 0,
   precip: 0,
   direction: 0,
@@ -37,6 +47,12 @@ const state = {
   boost: 0,
   busy: false,
 };
+state.layers = createLayers(state);
+function preferredLevel() {
+  const setting = state.layers.preferences.quality;
+  return setting === 'auto' ? (innerWidth <= 768 ? 1 : 2) : Number(setting);
+}
+state.level = preferredLevel();
 const themes = {
   sun: 'CLEAR',
   partly: 'PARTLY CLOUDY',
@@ -66,14 +82,16 @@ let globe,
 let roll,
   bootTime = performance.now();
 function skip() {
+  document.querySelector('main').inert = false;
   $('boot').hidden = true;
   state.intro = 0;
 }
 try {
-  if (!motion.matches && !sessionStorage.getItem('orbit-v11')) {
+  if (!motion.matches && !sessionStorage.getItem('orbit-v12')) {
     $('boot').hidden = false;
+    document.querySelector('main').inert = true;
     state.intro = 1;
-    sessionStorage.setItem('orbit-v11', '1');
+    sessionStorage.setItem('orbit-v12', '1');
   }
 } catch {}
 $('boot').onclick = skip;
@@ -82,12 +100,18 @@ function fallback() {
   globe = null;
   document.body.classList.add('fallback');
   $('webgl').hidden = $('fx').hidden = $('tag').hidden = true;
+  $('static').hidden = false;
+  for (const btn of document.querySelectorAll('#tools button:not(#clean), #focus')) btn.disabled = true;
   $('engine').textContent = '[ -- ] STATIC MODE';
   $('particles').textContent = '[ -- ] PARTICLE SYSTEM';
 }
 try {
   globe = createGlobe($('webgl'), state);
-  effects = createEffects(state);
+  try {
+    effects = createEffects(state);
+  } catch (error) {
+    console.warn('Overlay unavailable', error);
+  }
   $('engine').textContent = '[ OK ] RENDERING ENGINE';
   $('particles').textContent = '[ OK ] PARTICLE SYSTEM';
 } catch (e) {
@@ -96,21 +120,13 @@ try {
 }
 $('webgl').addEventListener('webglcontextlost', fallback);
 function resize() {
-  if (innerWidth <= 768) state.level = Math.min(1, state.level);
+  state.level = Math.min(preferredLevel(), state.level);
   globe?.resize();
   effects?.resize();
 }
 window.addEventListener('resize', resize);
 const layoutObserver = new ResizeObserver(resize);
-for (const id of ['hud', 'readings', 'stage']) layoutObserver.observe($(id));
-motion.onchange = () => {
-  state.reduced = motion.matches;
-  if (state.reduced) {
-    state.x = state.y = 0;
-    state.busy = false;
-    skip();
-  }
-};
+for (const id of ['stage']) layoutObserver.observe($(id));
 function animateHUD(now) {
   if (!$('boot').hidden) state.intro = Math.max(0, 1 - (now - bootTime) / 3500);
   if (roll) {
@@ -133,7 +149,7 @@ function frame(now) {
     dt = Math.min(0.06, elapsed);
   previous = now;
   slow = elapsed > 1 / 30 ? slow + elapsed : 0;
-  if (slow >= 3 && state.level > 0) {
+  if (slow >= 3 && state.level > 0 && state.layers.preferences.quality === 'auto') {
     state.level--;
     slow = 0;
   }
@@ -143,7 +159,16 @@ function frame(now) {
   animateHUD(now);
   if (globe) {
     try {
-      effects.frame(state.t, speed, globe.frame(dt, state.t));
+      state.layers.update(speed, state.t);
+      const view = globe.frame(dt, state.t);
+      if (effects)
+        try {
+          effects.frame(state.t, speed, view);
+        } catch (error) {
+          console.warn('Overlay unavailable', error);
+          effects = null;
+          $('fx').hidden = $('tag').hidden = true;
+        }
     } catch (e) {
       console.warn('Rendering interrupted', e);
       fallback();
@@ -153,6 +178,7 @@ function frame(now) {
 }
 raf = requestAnimationFrame(frame);
 function tick() {
+  if (!document.hidden) $('utc').textContent = new Date().toISOString().slice(11, 19);
   if (clock && !document.hidden) $('local').textContent = clock.format(new Date());
 }
 function update(place, current, timezone, aqi, manual) {
@@ -173,7 +199,7 @@ function update(place, current, timezone, aqi, manual) {
   if (kind === 'rain') condition = state.precip > 0 ? 'MODEL RAIN' : 'RAIN UNCONFIRMED';
   const values = {
     tempDisp: temp,
-    windDisp: state.wind,
+    windDisp: current.wind_speed_10m,
     humDisp: current.relative_humidity_2m,
     pressDisp: current.surface_pressure,
     aqiDisp: aqi,
@@ -185,12 +211,31 @@ function update(place, current, timezone, aqi, manual) {
   $('condDisp').textContent = condition;
   $('locDisp').textContent = [name, country].filter(Boolean).join(', ');
   $('tag').textContent = name;
+  $('compactPlace').textContent = name;
+  state.weather.summary = Math.round(temp) + '°C · ' + condition;
+  $('compactTemp').textContent = state.weather.summary;
+  const symbols = {
+    sun: night ? 'moon' : 'sun',
+    partly: 'cloud-sun',
+    cloud: 'cloud',
+    fog: 'cloud-fog',
+    rain: state.precip ? 'cloud-rain' : 'cloud',
+    snow: 'cloud-snow',
+    storm: 'cloud-lightning',
+    idle: 'circle-help',
+  };
+  $('condition')
+    .querySelector('use')
+    .setAttribute('href', 'assets/icons.svg#' + symbols[kind]);
+  $('direction').textContent = Number.isFinite(current.wind_direction_10m)
+    ? 'Wind from ' + current.wind_direction_10m + '°'
+    : 'Direction unavailable';
   $('coords').textContent =
-    'LAT ' +
+    '' +
     Math.abs(lat).toFixed(2) +
     '° ' +
     (lat < 0 ? 'S' : 'N') +
-    '\nLON ' +
+    '   /   ' +
     Math.abs(lon).toFixed(2) +
     '° ' +
     (lon < 0 ? 'W' : 'E');
@@ -204,8 +249,11 @@ function update(place, current, timezone, aqi, manual) {
   tick();
   const modelTime = current.time?.split('T')[1]?.slice(0, 5) || '--:--';
   const amount = hasPrecipitation ? current.precipitation + ' mm' : '-- mm';
+  $('precip').textContent = amount;
   $('sync').textContent = modelTime + ' · ' + amount;
-  $('sync').title = 'Open-Meteo model time (local): ' + (current.time || 'unavailable') +
+  $('sync').title =
+    'Open-Meteo model time (local): ' +
+    (current.time || 'unavailable') +
     '. Precipitation for the model interval.';
   if (manual || changed) {
     if (manual) {
@@ -219,64 +267,17 @@ function update(place, current, timezone, aqi, manual) {
     }
   }
 }
-async function json(url, signal, timeout = 9000) {
-  const task = new AbortController();
-  const stop = () => task.abort();
-  if (signal.aborted) stop();
-  signal.addEventListener('abort', stop, { once: true });
-  const timer = setTimeout(stop, timeout);
-  try {
-    const response = await fetch(url, { signal: task.signal });
-    if (!response.ok) throw Error('HTTP ' + response.status);
-    return await response.json();
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener('abort', stop);
-  }
-}
-async function locate(query, signal) {
-  const coords = query.match(/^([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)$/);
-  if (coords) {
-    const lat = Number(coords[1]),
-      lon = Number(coords[2]);
-    if (Math.abs(lat) > 90 || Math.abs(lon) > 180) throw RangeError();
-    const rev = await json(
-      'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
-        lat +
-        '&longitude=' +
-        lon +
-        '&localityLanguage=en',
-      signal,
-      3500,
-    ).catch(() => ({}));
-    return {
-      lat,
-      lon,
-      name: rev.city || rev.locality || rev.principalSubdivision || 'GPS POINT',
-      country: rev.countryName,
-    };
-  }
-  const geo = await json(
-    'https://geocoding-api.open-meteo.com/v1/search?name=' +
-      encodeURIComponent(query) +
-      '&count=1&language=en&format=json' +
-      (query.toLowerCase() === 'johor' ? '&countryCode=MY' : ''),
-    signal,
-  );
-  const hit = geo.results?.[0];
-  if (!hit) throw RangeError();
-  return { lat: hit.latitude, lon: hit.longitude, name: hit.name, country: hit.country };
-}
 async function search(query, manual = true) {
   if (!query) return;
   request?.abort();
+  const info = state.weather;
+  info.status = 'loading';
+  info.missing = false;
   const controller = (request = new AbortController()),
     signal = controller.signal;
   state.busy = manual && !state.reduced;
   document.body.classList.add('busy');
-  $('status').textContent = 'SYNCING';
-  $('status').className = '';
-  $('message').textContent = 'Weather uplink';
+  renderStatus();
   if (manual) {
     effects?.pulse();
     if (!state.reduced) state.boost = 1;
@@ -284,6 +285,15 @@ async function search(query, manual = true) {
   try {
     const place = await locate(query, signal);
     if (signal.aborted) return;
+    if (
+      !Number.isFinite(place.lat) ||
+      Math.abs(place.lat) > 90 ||
+      !Number.isFinite(place.lon) ||
+      Math.abs(place.lon) > 180 ||
+      typeof place.name !== 'string' ||
+      !place.name
+    )
+      throw Error('Invalid coordinates');
     $('signal').textContent = '[ OK ] LOCATION SIGNAL';
     const params = '?latitude=' + place.lat + '&longitude=' + place.lon;
     const [data, air] = await Promise.all([
@@ -301,20 +311,40 @@ async function search(query, manual = true) {
     ]);
     if (signal.aborted) return;
     if (!Number.isFinite(data.current?.temperature_2m)) throw Error('Missing weather');
-    update(place, data.current, data.timezone, air?.current?.us_aqi, manual || !lastQuery);
+    const aqi = Number.isFinite(air?.current?.us_aqi) ? air.current.us_aqi : null;
+    if (data.timezone) {
+      try {
+        new Intl.DateTimeFormat('en-GB', { timeZone: data.timezone });
+      } catch {
+        throw Error('Invalid model time zone');
+      }
+    }
+    for (const field of [
+      'surface_pressure',
+      'wind_speed_10m',
+      'relative_humidity_2m',
+      'wind_direction_10m',
+      'precipitation',
+    ]) {
+      if (!Number.isFinite(data.current[field])) data.current[field] = null;
+    }
+    if (typeof data.current.time !== 'string') data.current.time = null;
+    state.selected = { type: 'location', ...place };
+    Object.assign(info, {
+      status: 'available',
+      place: state.selected,
+      epoch: data.current.time,
+      fetchedAt: Date.now(),
+      aqiEpoch: air?.current?.time,
+      aqi,
+    });
+    update(place, data.current, data.timezone, aqi, manual || !lastQuery);
     lastQuery = query;
-    $('status').textContent = 'SYSTEM ONLINE';
     $('uplink').textContent = '[ OK ] WEATHER UPLINK';
-    $('message').textContent = air?.current?.us_aqi == null ? 'AQI unavailable' : 'Weather uplink';
   } catch (e) {
     if (signal.aborted) return;
-    $('status').textContent = e instanceof RangeError ? 'NOT FOUND' : 'OFFLINE';
-    $('status').className = 'error';
-    $('message').textContent = lastQuery
-      ? 'Last known data'
-      : e instanceof RangeError
-        ? 'Check location'
-        : 'Signal loss';
+    info.status = info.place ? 'stale' : 'unavailable';
+    info.missing = e instanceof RangeError;
     $('uplink').textContent = '[ -- ] WEATHER UPLINK';
     if (!$('signal').textContent.includes('OK')) $('signal').textContent = '[ -- ] LOCATION SIGNAL';
   } finally {
@@ -322,15 +352,54 @@ async function search(query, manual = true) {
       state.busy = false;
       document.body.classList.remove('busy');
       lastRefresh = Date.now();
+      request = null;
+      renderStatus();
     }
   }
 }
-document.querySelector('form').onsubmit = (e) => {
-  e.preventDefault();
-  search($('cityInput').value.trim());
-};
+function cancelSearch() {
+  request?.abort();
+  request = null;
+  state.busy = false;
+  document.body.classList.remove('busy');
+  state.weather.status = state.weather.place ? 'stale' : 'unavailable';
+  renderStatus();
+}
+function renderStatus() {
+  const info = state.weather;
+  const weather = ['earth', 'weather'].includes(state.mode);
+  $('epoch').hidden = !weather || !info.place;
+  $('source').textContent = weather ? info.source : 'Natural Earth';
+  $('focus').disabled = !globe || !info.place;
+  const error = ['stale', 'unavailable'].includes(info.status);
+  const labels = {
+    loading: 'SYNCING',
+    available: 'AVAILABLE',
+    stale: info.missing ? 'NOT FOUND' : 'STALE',
+    unavailable: info.missing ? 'NOT FOUND' : 'UNAVAILABLE',
+  };
+  $('status').textContent = weather ? labels[info.status] : 'UNAVAILABLE';
+  $('status').className = weather && error ? 'error' : '';
+  document.body.dataset.status = weather ? info.status : 'unavailable';
+  let message = '';
+  if (error)
+    message =
+      (info.missing ? 'Location not found. ' : 'Weather unavailable. ') +
+      (info.place ? 'Showing last known data.' : 'Try another city or coordinates.');
+  else if (info.status === 'loading') message = 'Loading weather…';
+  else if (info.aqi === null) message = 'AQI unavailable';
+  $('message').hidden = !message;
+  $('message').textContent = message;
+  if (weather && info.place && error) $('compactTemp').textContent = 'Last known';
+  if (!info.place && weather) {
+    $('locDisp').textContent = $('compactPlace').textContent = $('cityInput').value;
+    $('coords').textContent = error ? 'Location unavailable' : 'Locating…';
+    $('compactTemp').textContent = error ? 'Unavailable' : 'Loading…';
+  }
+}
 function refresh() {
   if (
+    ['earth', 'weather'].includes(state.mode) &&
     !document.hidden &&
     !document.body.classList.contains('busy') &&
     Date.now() - lastRefresh >= 600000
@@ -350,4 +419,5 @@ setInterval(() => {
   tick();
   refresh();
 }, 1000);
-search($('cityInput').value);
+tick();
+setupConsole();
