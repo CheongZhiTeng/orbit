@@ -157,9 +157,10 @@ function frame(now) {
   const speed = state.reduced ? 0 : dt;
   state.t += speed;
   animateHUD(now);
+  state.layers.update(speed, state.t);
+  state.updateMode?.(speed, state.t);
   if (globe) {
     try {
-      state.layers.update(speed, state.t);
       const view = globe.frame(dt, state.t);
       if (effects)
         try {

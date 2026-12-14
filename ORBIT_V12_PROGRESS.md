@@ -2,7 +2,7 @@
 
 - [x] M0 audited f12c8aa, ran the baseline smoke suite and reviewed four screenshots. See ORBIT_V12_AUDIT.md.
 - [x] M1 responsive GUI and shared scene
-- [ ] M2 civilian satellite system
+- [x] M2 civilian satellite system
 - [ ] M3 educational network
 - [ ] M4 polish and QA
 
@@ -22,3 +22,7 @@ Feature branch feature/orbit-v12 from M0 commit 204c4a5. Local only. The existin
 |390×844|61|61|
 
 Software WebGL figures vary with host load. Desktop 60 FPS remains unverified. git diff --check passed. Next milestone requires an authorized source or labeled educational demonstration.
+
+## M2 simulation
+
+M1 checkpoint aa6f497. Added lazy satellite.mjs and MIT satellite.js with synthetic civilian fixtures. overlay.js handles reusable depth-tested geometry and pointer selection. Integrated through console.js, globe.js, script.js, index.html and styles.css. The panel includes search, category, focus, pause, estimated altitude, clear and one optional path. node tests/orbits.mjs passed reference and coordinate round-trip checks. Chromium selected ISS, enabled the path, paused, filtered Terra, then returned to Earth without page errors. Source restrictions documented in DATA_SOURCES.md. M3 follows using original regional diagrams.

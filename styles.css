@@ -1020,3 +1020,61 @@ body:has(#boot:not([hidden])) main {
     animation: none;
   }
 }
+#other h3 {
+  font-size: 20px;
+  margin: 10px 0;
+}
+.kind {
+  color: var(--accent);
+  font: 13px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+#other :is(input[type='search'], select, button) {
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  margin: 4px 0;
+  border-radius: 3px;
+  color: var(--ink);
+  font-size: 13px;
+}
+#catalog {
+  margin: 12px 0;
+}
+#catalog button {
+  justify-content: space-between;
+  text-align: left;
+  gap: 6px;
+}
+#catalog button:after {
+  content: attr(data-category);
+  color: var(--sub);
+  font: 12px var(--mono);
+}
+#other button:hover,
+#other button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+#profile {
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+}
+#profile strong {
+  display: block;
+  margin: 10px 0;
+  font-size: 14px;
+}
+[data-status='simulation'] #status:before,
+[data-status='schematic'] #status:before {
+  background: var(--accent);
+}
+
+#layers h2 {
+  letter-spacing: 1px;
+  font-size: 10.5px;
+  gap: 7px;
+  padding-left: 14px;
+}

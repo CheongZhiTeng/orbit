@@ -460,6 +460,7 @@ function createGlobe(canvas, state) {
     else zoom(e.key === '-' ? 1.19 : 0.84);
   }
   return {
+    overlay: () => overlay(world, camera, renderer, at),
     locate,
     frame,
     resize,

@@ -79,6 +79,7 @@ function createLayers(state) {
   const base = ['earth', 'weather'];
   const all = [...base, 'satellite', 'network'];
   for (const [key, title, symbol, group, modes] of [
+    ['objects', 'Satellite markers', 'satellite', 'Simulation', ['satellite']],
     ['land', 'Land particles', 'earth', 'Surface', all],
     ['coast', 'Coastlines', 'mountain', 'Surface', all],
     ['grid', 'Coordinate grid', 'grid-2x2', 'Surface', all],
@@ -213,7 +214,9 @@ function setupConsole() {
     if (drawer) showPanel(drawer, false);
     if (reset) globe?.reset();
     const place = state.selected;
-    if (place?.type === 'location') globe?.locate(place.lat, place.lon);
+    if (place) globe?.locate(place.lat, place.lon);
+    else if (state.weather.place && state.mode === 'earth')
+      globe?.locate(state.weather.place.lat, state.weather.place.lon);
   }
   $('reset').onclick = () => focus(true);
   $('focus').onclick = () => focus(false);
@@ -235,6 +238,63 @@ function setupConsole() {
     }
     if (e.target === $('webgl') && globe) globe.key(e);
   });
+  let extension;
+  async function openMode(mode) {
+    const session = (extension = { mode });
+    const panel = $('other');
+    function status(label, source) {
+      $('status').textContent = label;
+      $('source').textContent = source;
+      $('compactTemp').textContent = label;
+      document.body.dataset.status = label.toLowerCase();
+    }
+    function failed(error) {
+      if (extension !== session) return;
+      console.warn('Layer unavailable', error);
+      session.dispose?.();
+      extension = null;
+      state.selected = null;
+      panel.textContent = 'Layer unavailable. Return to Earth or try again later.';
+      status('UNAVAILABLE', 'Natural Earth');
+    }
+    panel.textContent = 'Loading layer…';
+    status('LOADING', 'Local assets');
+    try {
+      const module = await import('./' + mode + '.mjs');
+      if (extension !== session) return;
+      const map = globe?.overlay();
+      session.dispose = () => {
+        map?.dispose();
+        panel.replaceChildren();
+      };
+      const layer = module.mount({
+        panel,
+        map,
+        has: layers.has,
+        selected: () => state.selected,
+        select(item) {
+          state.selected = item;
+          $('compactPlace').textContent = item?.name || mode.toUpperCase();
+          if (item) {
+            globe?.locate(item.lat, item.lon);
+            if (drawer) showPanel(drawer, false);
+            else if (!compact.matches) showPanel('right', true, false);
+          }
+        },
+      });
+      session.update = (dt, t) => {
+        try {
+          layer.update(dt, t);
+        } catch (error) {
+          failed(error);
+        }
+      };
+      status('SIMULATION', 'Orbital examples');
+    } catch (error) {
+      failed(error);
+    }
+  }
+  state.updateMode = (dt, t) => extension?.update?.(dt, t);
   const links = [...document.querySelectorAll('nav a')];
   function route(load = true) {
     const active = links.find((a) => a.hash === location.hash) || links[0];
@@ -245,6 +305,8 @@ function setupConsole() {
     if (state.mode === mode) return;
     closeSearch();
     if (drawer) showPanel(drawer, false);
+    extension?.dispose?.();
+    extension = null;
     state.mode = mode;
     if (!compact.matches && mode === 'weather') showPanel('right', true, false);
     const weather = mode === 'earth' || mode === 'weather';
@@ -273,6 +335,7 @@ function setupConsole() {
     layers.render();
     renderStatus();
     if (weather && !request && load) refresh();
+    if (mode === 'satellite') openMode(mode);
     if (mode === 'weather' && compact.matches) showPanel('right', true);
   }
   window.addEventListener('hashchange', route);

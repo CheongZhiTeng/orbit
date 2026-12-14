@@ -12,3 +12,9 @@ The settings panel credits the providers. See [Open-Meteo terms](https://open-me
 Three.js r128 and OrbitControls use the existing MIT notice. Inter Latin variable 5.3.2 via Fontsource (OFL), Lucide Static 0.468.0 (ISC and MIT), Rajdhani and Share Tech Mono licenses accompany local assets. Existing audio retained. Its upstream rights are undocumented. Verify before independent reuse. Independent fan visualization.
 
 CelesTrak GP documentation and usage policy and PeeringDB AUP returned HTTP 403 here. No permission inferred for live access, redistribution, or proprietary cable maps.
+
+## Satellite simulation
+
+The four orbital examples are original synthetic mean elements authored here, fixed to 2026-01-01 00:00 UTC with invented phase and orientation. They illustrate orbit classes only. The clock cycles over one sample day and pauses in the background. Propagate locally each simulated second and interpolate in globe space. No external GP catalog or live tracking. Estimated altitude uses WGS84 geodetic conversion. The optional line samples one period in Earth-fixed coordinates.
+
+[satellite.js 6.0.1](https://github.com/shashwatak/satellite-js) is served locally with its MIT license. The numerical test uses [Vallado et al. SGP4 verification case 00005](https://celestrak.org/publications/AIAA/2006-6753/). Future live data requires [GP format](https://celestrak.org/NORAD/documentation/gp-data-formats.php) and [usage policy](https://celestrak.org/usage-policy.php) verification.
