@@ -53,3 +53,7 @@ The first stable GUI checkpoint remains `aa6f497`. The feature branch now also i
 Supersedes the M2/M3 demonstration sources. Satellite now uses current TLE API records and local UTC propagation. Network displays connected public RIPE Atlas probe counts with optional illustrative links off by default. feeds.mjs handles request coalescing, cache and failure backoff. See DATA_SOURCES.md for limits. Tests use intercepted responses. Direct HTTPS checks of both providers failed at proxy CONNECT (403). Verify live responses and CORS before release.
 
 Removed 35,000 land samples, their shader and switch from all modes. Retained coastlines and the coordinate grid. Inspected Chromium [desktop](docs/review/coast1440.png) and [mobile](docs/review/coast390.png) captures with fixture weather. python3 tests/smoke.py passed including unavailable feeds, selection and static fallback. node tests/orbits.mjs passed including propagation, malformed inputs and stale cache checks.
+
+## Current revision · Earth and Weather
+
+Retired both extra modes, their providers, tracking library and satellite meshes. Earlier milestones above are historical. Weather owns the optional Decorative arcs effect from the first network diagram. The layer disposes its geometry on exit. The two modes now share ongoing camera focus. Verified with python3 tests/smoke.py including old hashes, toggles and no calls to retired providers. Inspected [desktop](docs/review/arcs1440.png) and [mobile](docs/review/arcs390.png) Weather screenshots with fixture data.

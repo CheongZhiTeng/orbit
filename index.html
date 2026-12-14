@@ -64,12 +64,6 @@
           <a href="#weather"
             ><svg aria-hidden="true"><use href="assets/icons.svg#cloud-sun" /></svg> Weather</a
           >
-          <a href="#satellite"
-            ><svg aria-hidden="true"><use href="assets/icons.svg#satellite" /></svg> Satellite</a
-          >
-          <a href="#network"
-            ><svg aria-hidden="true"><use href="assets/icons.svg#waypoints" /></svg> Network</a
-          >
         </nav>
         <div class="actions">
           <div class="utc"><time id="utc"></time> UTC</div>
@@ -188,7 +182,6 @@
             <svg aria-hidden="true"><use href="assets/icons.svg#locate-fixed" /></svg> Focus location
           </button>
         </div>
-        <div id="other" hidden></div>
       </aside>
       <div id="tools" role="group" aria-label="Globe controls">
         <button id="minus" aria-label="Zoom out">
@@ -238,7 +231,7 @@
       <p>
         Map by Natural Earth. Weather and air quality models by
         <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Reverse
-        geocoding by BigDataCloud. Orbit trails and wind animation are illustrative.
+        geocoding by BigDataCloud. Orbit trails, weather arcs and wind animation are illustrative.
       </p>
     </dialog>
     <button id="boot" hidden aria-label="Skip startup animation">
@@ -249,11 +242,11 @@
     <script src="assets/lib/three.min.js"></script>
     <script src="assets/lib/OrbitControls.js"></script>
     <script src="assets/atlas.js?v=coast"></script>
-    <script src="overlay.js"></script>
-    <script src="globe.js?v=coast"></script>
+    <script src="weather-arcs.js"></script>
+    <script src="globe.js?v=weather"></script>
     <script src="effects.js"></script>
     <script src="weather.js"></script>
-    <script src="console.js?v=feeds"></script>
+    <script src="console.js?v=weather"></script>
     <script src="script.js"></script>
   </body>
 </html>

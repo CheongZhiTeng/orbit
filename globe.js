@@ -201,27 +201,13 @@ function createGlobe(canvas, state) {
       0.6,
       group,
     );
-    const satellite = add(new T.Group(), group);
-    satellite.scale.setScalar(0.66);
-    add(
-      new T.Mesh(new T.BoxGeometry(0.085, 0.08, 0.1), new T.MeshBasicMaterial({ color: 0xffffff })),
-      satellite,
-    );
-    for (const side of [-1, 1]) {
-      const panel = add(
-        new T.Mesh(new T.BoxGeometry(0.125, 0.016, 0.075), new T.MeshBasicMaterial()),
-        satellite,
-      );
-      panel.position.x = side * 0.12;
-      panel.material.color = color;
-    }
     const tail = points(
       map(26, (i) => orbit(i * 0.008)),
       0.028,
       0.65,
       group,
     );
-    return { group, dots, satellite, tail, track, orbit };
+    return { group, dots, tail, track };
   });
   const pin = add(
     new T.Mesh(new T.SphereGeometry(0.046, 12, 10), new T.MeshBasicMaterial({ color: 0xffffff })),
@@ -298,7 +284,7 @@ function createGlobe(canvas, state) {
     dust.forEach((p) => p.geometry.setDrawRange(0, [133, 400, 1000][level]));
     rings.forEach((r, j) => {
       r.dots.geometry.setDrawRange(0, [300, 800, 2000][level]);
-      r.tail.visible = r.satellite.visible = j <= level;
+      r.tail.visible = j <= level;
     });
     resize();
   }
@@ -377,15 +363,14 @@ function createGlobe(canvas, state) {
     path.needsUpdate = true;
     flow.frustumCulled = false;
     spin += speed * (1 + boost * 3 + (drag ? 0.6 : 0));
-    rings.forEach(({ group, dots, satellite, tail, orbit }, j) => {
+    rings.forEach(({ group, dots, tail }, j) => {
       const entry = ramp(2.6 + j * 0.14, 0.22);
       group.visible = entry > 0 && layers.has('rings');
       group.scale.setScalar(0.68 + 0.32 * entry);
       dots.material.opacity = 0.36 + 0.3 * boost + (drag ? 0.16 : 0);
       dots.rotation.y += speed * (0.05 + 0.025 * j) * (1 + boost * 3) * (j === 1 ? -1 : 1);
       const a = spin * (0.22 + j * 0.065) + 2 * j;
-      satellite.position.fromArray(orbit(-a));
-      satellite.rotation.y = tail.rotation.y = a;
+      tail.rotation.y = a;
     });
     pin.visible = located && elapsed > 3.1 && layers.has('pin');
     pin.position.copy(target).multiplyScalar(2.025);
@@ -427,7 +412,7 @@ function createGlobe(canvas, state) {
     else zoom(e.key === '-' ? 1.19 : 0.84);
   }
   return {
-    overlay: () => overlay(world, camera, renderer, at),
+    weatherArcs: () => createWeatherArcs(world, renderer, at),
     locate,
     orient,
     frame,

@@ -158,7 +158,6 @@ function frame(now) {
   state.t += speed;
   animateHUD(now);
   state.layers.update(speed, state.t);
-  state.updateMode?.(speed, state.t);
   if (globe) {
     try {
       const view = globe.frame(dt, state.t);
@@ -372,9 +371,8 @@ function cancelSearch() {
 }
 function renderStatus() {
   const info = state.weather;
-  const weather = ['earth', 'weather'].includes(state.mode);
-  $('epoch').hidden = !weather || !info.place;
-  $('source').textContent = weather ? info.source : 'Natural Earth';
+  $('epoch').hidden = !info.place;
+  $('source').textContent = info.source;
   $('focus').disabled = !globe || !info.place;
   const error = ['stale', 'unavailable'].includes(info.status);
   const labels = {
@@ -383,9 +381,9 @@ function renderStatus() {
     stale: info.missing ? 'NOT FOUND' : 'STALE',
     unavailable: info.missing ? 'NOT FOUND' : 'UNAVAILABLE',
   };
-  $('status').textContent = weather ? labels[info.status] : 'UNAVAILABLE';
-  $('status').className = weather && error ? 'error' : '';
-  document.body.dataset.status = weather ? info.status : 'unavailable';
+  $('status').textContent = labels[info.status];
+  $('status').className = error ? 'error' : '';
+  document.body.dataset.status = info.status;
   let message = '';
   if (error)
     message =
@@ -395,11 +393,11 @@ function renderStatus() {
   else if (info.aqi === null) message = 'AQI unavailable';
   $('message').hidden = !message;
   $('message').textContent = message;
-  if (weather && info.place && error) {
+  if (info.place && error) {
     $('compactTemp').textContent = 'Last known';
     if (info.epoch) $('message').textContent = message + ' Model date ' + info.epoch.slice(0, 10) + '.';
   }
-  if (!info.place && weather) {
+  if (!info.place) {
     $('locDisp').textContent = $('compactPlace').textContent = $('cityInput').value;
     $('coords').textContent = error ? 'Location unavailable' : 'Locating…';
     $('compactTemp').textContent = error ? 'Unavailable' : 'Loading…';
@@ -407,7 +405,6 @@ function renderStatus() {
 }
 function refresh() {
   if (
-    ['earth', 'weather'].includes(state.mode) &&
     !document.hidden &&
     !document.body.classList.contains('busy') &&
     Date.now() - lastRefresh >= 600000

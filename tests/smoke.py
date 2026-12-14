@@ -26,22 +26,10 @@ def exercise(p):
 
     def weather(route):
         url = urlsplit(route.request.url)
-        if mode == "offline":
+        if url.hostname in ("tle.ivanstanojevic.me", "atlas.ripe.net"):
+            errors.append("Unexpected external feed")
             return route.abort()
-        if url.hostname == "tle.ivanstanojevic.me":
-            from datetime import datetime, timezone
-            ident = url.path.split("/")[-1]
-            day = datetime.now(timezone.utc).strftime("%y%j")
-            def checked(line):
-                assert len(line) == 68
-                return line + str(sum(int(c) if c.isdigit() else int(c == "-") for c in line) % 10)
-            data = dict(
-                line1=checked(f"1 {ident}U 98067A   {day}.00000000  .00000000  00000-0  00000-0 0  999"),
-                line2=checked(f"2 {ident}  51.6400 160.0000 0005000  12.0000  12.0000 15.4900000012345"),
-            )
-        elif url.hostname == "atlas.ripe.net":
-            data = dict(count=42)
-        elif url.hostname == "geocoding-api.open-meteo.com":
+        if url.hostname == "geocoding-api.open-meteo.com":
             name = parse_qs(url.query)["name"][0]
             lat, lon = cities.get(name, cities["Johor"])
             result = dict(name=name, latitude=lat, longitude=lon)
@@ -135,28 +123,20 @@ def exercise(p):
     p.keyboard.press("Escape")
     assert p.evaluate("!state.layers.has('coast')")
     p.evaluate("window.initial = globe")
-    for mode in ("weather", "satellite", "network", "earth") * 2:
+    for mode in ("weather", "earth") * 2:
         p.click(f'a[href="#{mode}"]')
         p.wait_for_function("mode => state.mode === mode", arg=mode)
         p.keyboard.press("Escape")
         assert p.evaluate("globe === initial")
     p.set_viewport_size(dict(width=1280,height=800))
-    p.click('a[href="#satellite"]')
-    p.click("#catalog button:first-child")
-    p.check("#showPath")
-    p.wait_for_function("document.getElementById('altitude').textContent.includes('km')")
-    assert p.is_disabled("#pause")
-    p.emulate_media(reduced_motion="no-preference")
-    p.click("#pause")
-    assert p.inner_text("#pause") == "Resume tracking"
-    p.fill("#satFilter", "terra")
-    assert p.locator("#catalog button").count() == 1
-    p.emulate_media(reduced_motion="reduce")
-    p.click('a[href="#network"]')
-    p.select_option("#region", "0")
-    assert p.is_hidden("#links")
-    p.wait_for_function("document.getElementById('reading').textContent.includes('Malaysia · 42')")
-    assert p.inner_text("#status") == "AVAILABLE"
+    assert p.locator('nav a').count() == 2
+    assert not p.evaluate("state.layers.has('arcs')")
+    p.click('a[href="#weather"]')
+    p.wait_for_function("state.layers.has('arcs')")
+    p.click('label:has-text("Decorative arcs")')
+    assert not p.evaluate("state.layers.has('arcs')")
+    p.click('label:has-text("Decorative arcs")')
+    assert p.evaluate("state.layers.has('arcs')")
     p.click('a[href="#earth"]')
     p.wait_for_function("state.selected?.type==='location'")
     assert p.evaluate("globe === initial")
@@ -173,14 +153,10 @@ def exercise(p):
     p.wait_for_function("state.weather.status === 'unavailable'")
     assert p.evaluate("!!globe && !state.weather.place")
     mode = ""
-    mode = "offline"
-    p.goto(f"http://127.0.0.1:{server.server_port}/?offline#satellite")
-    p.wait_for_function("document.body.dataset.status === 'unavailable' && document.querySelector('#other').textContent.includes('No recent')")
-    p.click('a[href="#network"]')
-    p.wait_for_function("document.querySelector('#reading')?.textContent.includes('Malaysia · Unavailable')")
-    assert p.evaluate("!!globe")
-    mode = ""
-    p.click('a[href="#earth"]')
+    for old in ("network", "satellite"):
+        p.goto(f"http://127.0.0.1:{server.server_port}/?legacy#{old}")
+        p.wait_for_function("state.mode === 'earth' && !!globe")
+        assert not p.evaluate("state.layers.has('arcs')")
     p.add_init_script("""HTMLCanvasElement.prototype.getContext = new Proxy(
         HTMLCanvasElement.prototype.getContext, {apply(t,s,a) {
             return a[0].includes('webgl') ? null : t.apply(s,a);
@@ -188,7 +164,7 @@ def exercise(p):
     p.reload()
     p.wait_for_function("!globe && tempDisp.textContent==='29°' && boot.hidden")
     assert not errors, errors
-    print("Passed: startup, five viewports, weather, four modes, search cancellation, provider failures, controls, audio and static fallback")
+    print("Passed: startup, five viewports, weather, two modes, decorative arcs, search cancellation, provider failures, controls, audio and static fallback")
 
 
 if __name__ == "__main__":

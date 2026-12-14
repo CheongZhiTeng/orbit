@@ -14,7 +14,7 @@ function createLayers(state) {
   }
   function register(key, definition) {
     definitions.set(key, definition);
-    preferences[key] = typeof saved[key] === 'boolean' ? saved[key] : !['links', 'packets'].includes(key);
+    preferences[key] = typeof saved[key] === 'boolean' ? saved[key] : true;
   }
   function remove(key) {
     const layer = mounted.get(key);
@@ -77,21 +77,23 @@ function createLayers(state) {
     }
   }
   const base = ['earth', 'weather'];
-  const all = [...base, 'satellite', 'network'];
   for (const [key, title, symbol, group, modes] of [
-    ['nodes', 'Country markers', 'waypoints', 'Network', ['network']],
-    ['links', 'Schematic links', 'route', 'Network', ['network']],
-    ['packets', 'Simulated flow', 'activity', 'Network', ['network']],
-    ['objects', 'Satellite markers', 'satellite', 'Tracking', ['satellite']],
-    ['coast', 'Coastlines', 'mountain', 'Surface', all],
-    ['grid', 'Coordinate grid', 'grid-2x2', 'Surface', all],
+    ['coast', 'Coastlines', 'mountain', 'Surface', base],
+    ['grid', 'Coordinate grid', 'grid-2x2', 'Surface', base],
     ['pin', 'Location marker', 'map-pin', 'Surface', base],
     ['weather', 'Weather effects', 'cloud-sun', 'Atmosphere', base],
     ['rings', 'Orbital trails', 'orbit', 'Scene effects', base],
     ['flow', 'Simulated flow', 'route', 'Scene effects', base],
-    ['stars', 'Star field', 'sparkles', 'Scene effects', all],
+    ['stars', 'Star field', 'sparkles', 'Scene effects', base],
   ])
     register(key, { title, icon: symbol, group, modes });
+  register('arcs', {
+    title: 'Decorative arcs',
+    icon: 'waypoints',
+    group: 'Scene effects',
+    modes: ['weather'],
+    mount: () => globe?.weatherArcs(),
+  });
   preferences.quality = ['auto', '0', '1', '2'].includes(saved.quality) ? saved.quality : 'auto';
   preferences.motion = saved.motion === true;
   preferences.rotate = saved.rotate !== false;
@@ -242,76 +244,8 @@ function setupConsole() {
     }
     if (e.target === $('webgl') && globe) globe.key(e);
   });
-  let extension;
-  async function openMode(mode) {
-    const session = (extension = { mode });
-    const panel = $('other');
-    function status(label, source) {
-      if (extension !== session) return;
-      $('status').textContent = label;
-      $('source').textContent = source;
-      $('compactTemp').textContent = label;
-      document.body.dataset.status = label.toLowerCase();
-    }
-    function failed(error) {
-      if (extension !== session) return;
-      console.warn('Layer unavailable', error);
-      session.dispose?.();
-      extension = null;
-      state.selected = null;
-      panel.textContent = 'Layer unavailable. Return to Earth or try again later.';
-      status('UNAVAILABLE', 'Natural Earth');
-    }
-    panel.textContent = 'Loading layer…';
-    status('LOADING', 'Local assets');
-    try {
-      const module = await import('./' + mode + '.mjs');
-      if (extension !== session) return;
-      const map = globe?.overlay();
-      session.dispose = () => {
-        map?.dispose();
-        panel.replaceChildren();
-      };
-      const layer = await module.mount({
-        status,
-        active: () => extension === session,
-        reload() {
-          if (extension !== session) return;
-          session.dispose();
-          state.selected = null;
-          openMode(mode);
-        },
-        panel,
-        map,
-        has: layers.has,
-        reduced: () => state.reduced,
-        selected: () => state.selected,
-        select(item) {
-          if (extension !== session) return;
-          state.selected = item;
-          $('compactPlace').textContent = item?.name || mode.toUpperCase();
-          if (item) {
-            globe?.orient(item.lat, item.lon);
-            if (drawer) showPanel(drawer, false);
-            else if (!compact.matches) showPanel('right', true, false);
-          }
-        },
-      });
-      session.update = (dt, t) => {
-        try {
-          layer.update(dt, t);
-        } catch (error) {
-          failed(error);
-        }
-      };
-
-    } catch (error) {
-      failed(error);
-    }
-  }
-  state.updateMode = (dt, t) => extension?.update?.(dt, t);
   const links = [...document.querySelectorAll('nav a')];
-  function route(load = true) {
+  function route() {
     const active = links.find((a) => a.hash === location.hash) || links[0];
     for (const a of links)
       if (a === active) a.setAttribute('aria-current', 'page');
@@ -322,16 +256,9 @@ function setupConsole() {
     $('layers').scrollTop = 0;
     closeSearch();
     if (drawer) showPanel(drawer, false);
-    if (state.mode) globe?.cancel();
-    extension?.dispose?.();
-    extension = null;
     state.mode = mode;
     if (!compact.matches && mode === 'weather') showPanel('right', true, false);
-    const weather = mode === 'earth' || mode === 'weather';
-    state.selected = weather ? state.weather.place : null;
-    if (!weather && request) cancelSearch();
-    $('location').hidden = !weather;
-    $('other').hidden = weather;
+    state.selected = state.weather.place;
     $('weatherExtra').hidden = mode !== 'weather';
     $('contextTitle').textContent = mode === 'earth' ? 'Location' : mode;
     $('layerTitle').textContent = mode + ' layers';
@@ -340,18 +267,13 @@ function setupConsole() {
       .setAttribute(
         'href',
         'assets/icons.svg#' +
-          { earth: 'map-pin', weather: 'cloud-sun', satellite: 'satellite', network: 'waypoints' }[mode],
+          { earth: 'map-pin', weather: 'cloud-sun' }[mode],
       );
-    if (!weather) {
-      $('compactPlace').textContent = active.textContent.trim();
-    } else {
-      $('compactPlace').textContent = $('locDisp').textContent;
-      $('compactTemp').textContent = state.weather.summary || '';
-    }
+    $('compactPlace').textContent = state.weather.place?.name || $('locDisp').textContent;
+    $('compactTemp').textContent = state.weather.summary || '';
     layers.render();
     renderStatus();
-    if (weather && !request && load) refresh();
-    if (!weather) openMode(mode);
+    if (!request) refresh();
     if (mode === 'weather' && compact.matches) showPanel('right', true);
   }
   window.addEventListener('hashchange', route);
@@ -361,10 +283,6 @@ function setupConsole() {
     if (!query) return;
     closeSearch();
     if (compact.matches && $('openSearch').offsetWidth) $('openSearch').focus();
-    if (!['earth', 'weather'].includes(state.mode)) {
-      location.hash = 'earth';
-      route(false);
-    }
     search(query);
   };
   route();

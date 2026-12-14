@@ -388,8 +388,7 @@ input:checked:after {
   background: var(--accent);
   transform: translateX(15px);
 }
-#location,
-#other {
+#location {
   padding: 18px 20px 20px;
 }
 h1 {
@@ -1020,103 +1019,12 @@ body:has(#boot:not([hidden])) main {
     animation: none;
   }
 }
-#other h3 {
-  font-size: 20px;
-  margin: 10px 0;
-}
-.kind {
-  color: var(--accent);
-  font: 13px var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-#other :is(input[type='search'], select, button) {
-  width: 100%;
-  padding: 8px 10px;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  margin: 4px 0;
-  border-radius: 3px;
-  color: var(--ink);
-  font-size: 13px;
-}
-#catalog {
-  margin: 12px 0;
-}
-#catalog button {
-  justify-content: space-between;
-  text-align: left;
-  gap: 6px;
-}
-#catalog button:after {
-  content: attr(data-category);
-  color: var(--sub);
-  font: 12px var(--mono);
-}
-#other button:hover,
-#other button[aria-pressed='true'] {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-#profile {
-  border-block: 1px solid var(--line);
-  padding: 14px 0;
-}
-#profile strong {
-  display: block;
-  margin: 10px 0;
-  font-size: 14px;
-}
-[data-status='simulation'] #status:before,
-[data-status='schematic'] #status:before {
-  background: var(--accent);
-}
-
 #layers h2 {
   letter-spacing: 1px;
   font-size: 10.5px;
   gap: 7px;
   padding-left: 14px;
 }
-.legend {
-  display: grid;
-  gap: 12px;
-  padding: 16px 0;
-  border-block: 1px solid var(--line);
-  color: var(--sub);
-  font-size: 13px;
-}
-.legend span {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.legend span:before {
-  content: '';
-  display: block;
-  width: 10px;
-  height: 10px;
-  border: 1px solid #deeefa;
-  border-radius: 50%;
-  background: #deeefa;
-  box-shadow: inset 0 0 0 2px var(--panel);
-}
-.legend span:nth-child(2):before {
-  height: 1px;
-  width: 14px;
-  border: 0;
-  background: #b2c5d6;
-  box-shadow: none;
-}
-.legend span:nth-child(3):before {
-  width: 4px;
-  height: 4px;
-  margin-inline: 3px;
-}
-#other #links button {
-  justify-content: flex-start;
-}
-
 .low-motion *,
 .low-motion *:before,
 .low-motion *:after {
@@ -1132,10 +1040,7 @@ body:has(#boot:not([hidden])) main {
   white-space: nowrap;
 }
 @media (max-width: 950px) {
-  #cityInput,
-  #satFilter,
-  #category,
-  #region {
+  #cityInput {
     font-size: 16px;
   }
 }
