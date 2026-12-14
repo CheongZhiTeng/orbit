@@ -61,7 +61,7 @@ function createEffects(state) {
   }
   function haze(x, y, r, a) {
     const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, state.color);
+    g.addColorStop(0, state.kind === 'sun' ? state.color : '#bbb');
     g.addColorStop(1, 'transparent');
     c.fillStyle = g;
     c.globalAlpha = a;
@@ -88,7 +88,7 @@ function createEffects(state) {
           shift = t * (0.19 + j * 0.12);
         const fog = c.createLinearGradient(0, base - r * 0.65, 0, base + r * 0.65);
         fog.addColorStop(0, 'transparent');
-        fog.addColorStop(0.56, state.color);
+        fog.addColorStop(0.56, '#bbb');
         fog.addColorStop(1, 'transparent');
         c.fillStyle = fog;
         c.globalAlpha = kind === 'fog' ? 0.17 : 0.07;
@@ -110,7 +110,7 @@ function createEffects(state) {
         [350, 900, 2500][state.level] * (wet ? Math.min(1, 0.24 + state.precip * 0.16) : 0.09),
       );
       const wind = -Math.sin((state.direction * Math.PI) / 180) * Math.min(state.wind * 3, 260);
-      c.strokeStyle = c.fillStyle = snow ? '#c8edff' : state.color;
+      c.strokeStyle = c.fillStyle = wet ? '#eee' : state.color;
       c.globalAlpha = snow ? 0.46 : 0.34;
       c.beginPath();
       for (let i = 0; i < count; i++) {
@@ -131,14 +131,21 @@ function createEffects(state) {
           }
         } else if (wet) {
           line(px, py, px + wind * 0.02 * depth, py + 12 * depth);
-          if (i < 28) {
-            const f = (t + p.z) % 1;
-            c.moveTo((p.a * w) / tau + f * 13, h * (0.7 + 0.29 * p.z));
-            c.ellipse((p.a * w) / tau, h * (0.7 + 0.29 * p.z), f * 13, f * 3, 0, 0, tau);
-          }
         } else c.fillRect(px, py, depth * 3, depth * 3);
       }
       c.stroke();
+      if (wet && !snow) {
+        c.strokeStyle = state.color;
+        c.beginPath();
+        for (const p of particles.slice(0, 28)) {
+          const f = (t + p.z) % 1;
+          const rx = (p.a * w) / tau,
+            ry = h * (0.7 + 0.29 * p.z);
+          c.moveTo(rx + f * 13, ry);
+          c.ellipse(rx, ry, f * 13, f * 3, 0, 0, tau);
+        }
+        c.stroke();
+      }
     }
     if (kind === 'storm' && !state.reduced) {
       if (t >= flashAt) {
@@ -151,7 +158,7 @@ function createEffects(state) {
         const a = 1 - (t - bolt.time) / 0.36;
         haze(...bolt[6], r * 1.4, a * 0.32);
         c.globalAlpha = a;
-        c.strokeStyle = '#e7dfff';
+        c.strokeStyle = '#fffbcf';
         c.beginPath();
         bolt.forEach(([u, v], i) => {
           if (i) line(...bolt[i - 1], u, v);
@@ -169,7 +176,7 @@ function createEffects(state) {
       pin,
     } = view;
     c.save();
-    weather(t, dt, x, y, r);
+    if (!state.intro) weather(t, dt, x, y, r);
     c.strokeStyle = c.fillStyle = state.color;
     if (!state.reduced) {
       if (t >= nextPulse) {
@@ -229,7 +236,8 @@ function createEffects(state) {
 
       c.globalAlpha = 0.85;
       c.beginPath();
-      line(px, py, tx + (left ? tag.offsetWidth : 0), ty + tag.offsetHeight);
+      line(px, py, px + dir * offset * 0.45, ty + tag.offsetHeight);
+      c.lineTo(tx + (left ? tag.offsetWidth : 0), ty + tag.offsetHeight);
       c.stroke();
     }
     c.restore();

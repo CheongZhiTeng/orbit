@@ -28,8 +28,8 @@ const state = {
   night: false,
   level: innerWidth <= 768 ? 1 : 2,
   reduced: motion.matches,
-  color: '#55edff',
-  heat: '#96ffe2',
+  color: '#ffeb00',
+  heat: '#fff782',
   x: 0,
   y: 0,
   t: 0,
@@ -38,14 +38,14 @@ const state = {
   busy: false,
 };
 const themes = {
-  sun: ['CLEAR', '#ffd166'],
-  partly: ['PARTLY CLOUDY', '#00f0ff'],
-  cloud: ['OVERCAST', '#8ca6c0'],
-  fog: ['FOG', '#b8c5d6'],
-  rain: ['RAIN', '#3388ff'],
-  snow: ['SNOW', '#bdefff'],
-  storm: ['THUNDERSTORM', '#a855f7'],
-  idle: ['UNKNOWN', '#55edff'],
+  sun: 'CLEAR',
+  partly: 'PARTLY CLOUDY',
+  cloud: 'OVERCAST',
+  fog: 'FOG',
+  rain: 'RAIN',
+  snow: 'SNOW',
+  storm: 'THUNDERSTORM',
+  idle: 'UNKNOWN',
 };
 function classify(code) {
   if (code === 0) return 'sun';
@@ -63,22 +63,21 @@ let globe,
   request,
   lastQuery = '',
   lastRefresh = 0;
-let transition,
-  roll,
+let roll,
   bootTime = performance.now();
 function skip() {
   $('boot').hidden = true;
   state.intro = 0;
 }
 try {
-  if (!motion.matches && !sessionStorage.getItem('orbit-v10')) {
+  if (!motion.matches && !sessionStorage.getItem('orbit-v11')) {
     $('boot').hidden = false;
     state.intro = 1;
-    sessionStorage.setItem('orbit-v10', '1');
+    sessionStorage.setItem('orbit-v11', '1');
   }
 } catch {}
 $('boot').onclick = skip;
-setTimeout(skip, 2500);
+setTimeout(skip, 3500);
 function fallback() {
   globe = null;
   document.body.classList.add('fallback');
@@ -112,30 +111,8 @@ motion.onchange = () => {
     skip();
   }
 };
-function mix(a, b, f) {
-  const n = parseInt(a.slice(1), 16),
-    m = parseInt(b.slice(1), 16);
-  return (
-    '#' +
-    [16, 8, 0]
-      .map((s) =>
-        Math.round(((n >> s) & 255) * (1 - f) + ((m >> s) & 255) * f)
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')
-  );
-}
 function animateHUD(now) {
-  if (!state.reduced && !$('boot').hidden) state.intro = Math.max(0, 1 - (now - bootTime) / 2000) ** 2;
-  if (transition) {
-    const f = state.reduced ? 1 : Math.min(1, Math.max(0, (now - transition.start) / 1500));
-    for (const key of ['color', 'heat']) {
-      state[key] = mix(transition.from[key], transition.to[key], f);
-      document.documentElement.style.setProperty(key === 'color' ? '--accent' : '--heat', state[key]);
-    }
-    if (f === 1) transition = null;
-  }
+  if (!$('boot').hidden) state.intro = Math.max(0, 1 - (now - bootTime) / 3500);
   if (roll) {
     const f = state.reduced ? 1 : Math.min(1, Math.max(0, (now - roll.start) / 500));
     for (const [id, value, from] of roll.rows) {
@@ -183,7 +160,7 @@ function update(place, current, timezone, aqi, manual) {
   const kind = classify(current.weather_code),
     night = current.is_day === 0;
   const changed = state.kind !== kind || state.night !== night;
-  const [condition, accent] = themes[kind];
+  const condition = themes[kind];
   const temp = current.temperature_2m;
   state.kind = kind;
   state.night = night;
@@ -191,14 +168,6 @@ function update(place, current, timezone, aqi, manual) {
   state.direction = current.wind_direction_10m ?? 0;
   state.precip = current.precipitation ?? 0;
   if (manual || changed) state.boost = state.reduced ? 0 : 1;
-  transition = {
-    start: performance.now(),
-    from: { color: state.color, heat: state.heat },
-    to: {
-      color: night ? (kind === 'sun' ? '#6366f1' : mix(accent, '#6366f1', 0.58)) : accent,
-      heat: temp < 10 ? '#6be5ff' : temp < 25 ? '#5effbc' : '#ff855a',
-    },
-  };
   const values = {
     tempDisp: temp,
     windDisp: state.wind,
@@ -232,7 +201,10 @@ function update(place, current, timezone, aqi, manual) {
   tick();
   $('sync').textContent = $('local').textContent.slice(0, 5);
   if (manual || changed) {
-    if (manual) globe?.locate(lat, lon);
+    if (manual) {
+      globe?.locate(lat, lon);
+      effects?.pulse();
+    }
     $('summary').classList.remove('glitch');
     if (!state.reduced) {
       void $('summary').offsetWidth;

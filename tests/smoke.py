@@ -17,11 +17,18 @@ def exercise(p):
     p.on("pageerror", lambda error: errors.append(str(error)))
     code, night, mode = 0, False, ""
 
+    cities = {
+        "Johor": (1.49, 103.74), "Tokyo": (35.68, 139.69),
+        "London": (51.51, -0.13), "New York": (40.71, -74.0),
+        "Sydney": (-33.87, 151.21), "Cape Town": (-33.92, 18.42),
+    }
+
     def weather(route):
         url = urlsplit(route.request.url)
         if url.hostname == "geocoding-api.open-meteo.com":
             name = parse_qs(url.query)["name"][0]
-            result = dict(name=name, latitude=1.49, longitude=103.74, country="Malaysia")
+            lat, lon = cities.get(name, cities["Johor"])
+            result = dict(name=name, latitude=lat, longitude=lon)
             data = dict(results=[] if mode == "missing" else [result])
         elif url.hostname == "air-quality-api.open-meteo.com":
             if mode == "aqi":
@@ -50,6 +57,16 @@ def exercise(p):
         p.evaluate("document.fonts.ready")
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     p.set_viewport_size(dict(width=768, height=920))
+    p.emulate_media(reduced_motion="reduce")
+    p.wait_for_function("state.reduced")
+    for name, (lat, lon) in cities.items():
+        p.evaluate("name => search(name)", name)
+        p.wait_for_function("name => !tag.hidden && tag.textContent === name", arg=name)
+        p.evaluate("() => new Promise(resolve => requestAnimationFrame(resolve))")
+        assert f"{abs(lat):.2f}°" in p.inner_text("#coords")
+        assert f"{abs(lon):.2f}°" in p.inner_text("#coords")
+        assert abs(p.locator("#tag").bounding_box()["x"] - (768 / 2 + 34)) < 2
+    p.emulate_media(reduced_motion="no-preference")
     cases = [(0,"sun"), (2,"partly"), (3,"cloud"), (45,"fog"), (51,"rain"),
              (71,"snow"), (82,"rain"), (85,"snow"), (95,"storm"), (99,"storm")]
     for night in (False, True):
@@ -58,6 +75,7 @@ def exercise(p):
             p.evaluate("city => search(city)", city)
             p.evaluate("() => new Promise(resolve => requestAnimationFrame(resolve))")
             assert p.evaluate("[state.kind,state.night,lastQuery,!!globe]") == [kind,night,city,True]
+            assert p.evaluate("state.color==='#ffeb00'")
     p.wait_for_function("roll === null")
     for mode, status in [("missing","NOT FOUND"), ("fail","OFFLINE"), ("aqi","SYSTEM ONLINE")]:
         p.evaluate("search('Johor')")

@@ -15,7 +15,11 @@ Open [O R B I T](https://orbit.endfield.link/) in a browser (recommended: Chrome
 
 ---
 
-## V10
+## V11 · Orbital Atlas
+
+The yellow land particles use Natural Earth (public domain) via world-atlas 2. The 1:50m land polygons supply the dots and 1:110m polygons supply coastline segments. The browser reads the packed local asset directly. Regenerate it only when changing the map, with Node and `world-atlas@2` and `topojson-client@3` available to `node tools/atlas.cjs`. The source license is included under assets/lib.
+
+
 
 The default search covers Johor, Malaysia. Enter a city or a latitude and longitude separated by a comma. Drag to rotate and scroll or pinch to zoom. Weather refreshes every 10 minutes while visible. The clock uses the selected location's time zone. Night lights, satellites and the wind waveform are decorative.
 
@@ -23,7 +27,7 @@ The globe and its orbits live in `globe.js`. Screen effects live in `effects.js`
 
 ## ✅ Features
 
-- Interactive 3D globe with procedural surface deformation
+- Interactive 3D particle atlas with geographic coastlines
 - Real-time weather data (temperature, wind, humidity, pressure, AQI)
 - Animated particle systems for rain/snow
 - Responsive controls (OrbitControls) and mobile-friendly fallback
