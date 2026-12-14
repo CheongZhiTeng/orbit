@@ -16,6 +16,7 @@ def exercise(p):
     errors = []
     p.on("pageerror", lambda error: errors.append(str(error)))
     code, night, mode = 0, False, ""
+    precipitation = 2
 
     cities = {
         "Johor": (1.49, 103.74), "Tokyo": (35.68, 139.69),
@@ -40,7 +41,8 @@ def exercise(p):
             current = dict(
                 temperature_2m=29, weather_code=code, wind_speed_10m=15,
                 wind_direction_10m=160, relative_humidity_2m=78,
-                surface_pressure=1008, precipitation=2, is_day=int(not night),
+                surface_pressure=1008, precipitation=precipitation, is_day=int(not night),
+                time="2026-12-14T13:45",
             )
             data = dict(current=current, timezone="Asia/Kuala_Lumpur")
         else:
@@ -76,6 +78,23 @@ def exercise(p):
             p.evaluate("() => new Promise(resolve => requestAnimationFrame(resolve))")
             assert p.evaluate("[state.kind,state.night,lastQuery,!!globe]") == [kind,night,city,True]
             assert p.evaluate("state.color==='#ffeb00'")
+    p.evaluate("""() => {
+        window.ripples = 0;
+        const ctx = document.getElementById('fx').getContext('2d');
+        const ellipse = ctx.ellipse.bind(ctx);
+        ctx.ellipse = (...args) => { window.ripples++; ellipse(...args); };
+    }""")
+    code = 61
+    for precipitation, condition, report in [
+        (0, "RAIN UNCONFIRMED", "0 mm"),
+        (None, "RAIN UNCONFIRMED", "-- mm"),
+        (0.2, "MODEL RAIN", "0.2 mm"),
+    ]:
+        p.evaluate("async () => { await search('Ulu Tiram'); window.ripples = 0; }")
+        p.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        assert p.inner_text("#condDisp") == condition
+        assert p.locator("#sync").text_content() == f"13:45 · {report}"
+        assert p.evaluate("window.ripples > 0") == bool(precipitation)
     p.wait_for_function("roll === null")
     for mode, status in [("missing","NOT FOUND"), ("fail","OFFLINE"), ("aqi","SYSTEM ONLINE")]:
         p.evaluate("search('Johor')")

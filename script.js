@@ -160,14 +160,17 @@ function update(place, current, timezone, aqi, manual) {
   const kind = classify(current.weather_code),
     night = current.is_day === 0;
   const changed = state.kind !== kind || state.night !== night;
-  const condition = themes[kind];
   const temp = current.temperature_2m;
   state.kind = kind;
   state.night = night;
   state.wind = current.wind_speed_10m ?? 0;
   state.direction = current.wind_direction_10m ?? 0;
-  state.precip = current.precipitation ?? 0;
+  const hasPrecipitation = Number.isFinite(current.precipitation);
+  state.precip = hasPrecipitation ? current.precipitation : 0;
   if (manual || changed) state.boost = state.reduced ? 0 : 1;
+  // A model weather code can indicate rain even when its precipitation field is zero.
+  let condition = themes[kind];
+  if (kind === 'rain') condition = state.precip > 0 ? 'MODEL RAIN' : 'RAIN UNCONFIRMED';
   const values = {
     tempDisp: temp,
     windDisp: state.wind,
@@ -199,7 +202,11 @@ function update(place, current, timezone, aqi, manual) {
     hourCycle: 'h23',
   });
   tick();
-  $('sync').textContent = $('local').textContent.slice(0, 5);
+  const modelTime = current.time?.split('T')[1]?.slice(0, 5) || '--:--';
+  const amount = hasPrecipitation ? current.precipitation + ' mm' : '-- mm';
+  $('sync').textContent = modelTime + ' · ' + amount;
+  $('sync').title = 'Open-Meteo model time (local): ' + (current.time || 'unavailable') +
+    '. Precipitation for the model interval.';
   if (manual || changed) {
     if (manual) {
       globe?.locate(lat, lon);

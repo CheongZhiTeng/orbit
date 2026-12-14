@@ -69,7 +69,7 @@ function createEffects(state) {
   }
   function weather(t, dt, x, y, r) {
     const kind = state.kind,
-      wet = ['rain', 'storm', 'snow'].includes(kind),
+      wet = state.precip > 0 && ['rain', 'storm', 'snow'].includes(kind),
       snow = kind === 'snow';
     if (kind === 'sun' && !state.night) haze(x - r * 0.78, y - r * 0.73, r * 0.83, 0.35);
     if (['fog', 'cloud', 'partly', 'storm'].includes(kind)) {
