@@ -1,0 +1,97 @@
+"""Run with python tests/smoke.py from the repository root. No external API calls."""
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from shutil import which
+from threading import Thread
+from urllib.parse import parse_qs, urlsplit
+
+from playwright.sync_api import sync_playwright
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def exercise(p):
+    errors = []
+    p.on("pageerror", lambda error: errors.append(str(error)))
+    code, night, mode = 0, False, ""
+
+    def weather(route):
+        url = urlsplit(route.request.url)
+        if url.hostname == "geocoding-api.open-meteo.com":
+            name = parse_qs(url.query)["name"][0]
+            result = dict(name=name, latitude=1.49, longitude=103.74, country="Malaysia")
+            data = dict(results=[] if mode == "missing" else [result])
+        elif url.hostname == "air-quality-api.open-meteo.com":
+            if mode == "aqi":
+                return route.abort()
+            data = dict(current=dict(us_aqi=44))
+        elif url.hostname == "api.open-meteo.com":
+            if mode == "fail":
+                return route.abort()
+            current = dict(
+                temperature_2m=29, weather_code=code, wind_speed_10m=15,
+                wind_direction_10m=160, relative_humidity_2m=78,
+                surface_pressure=1008, precipitation=2, is_day=int(not night),
+            )
+            data = dict(current=current, timezone="Asia/Kuala_Lumpur")
+        else:
+            return route.abort()
+        route.fulfill(json=data)
+
+    p.route("https://**/*", weather)
+    p.goto(f"http://127.0.0.1:{server.server_port}")
+    p.wait_for_function("boot.hidden && tempDisp.textContent === '29°'")
+    assert p.evaluate("!!globe && !bgMusic.muted && bgMusic.loop && lastQuery==='Johor'")
+    p.wait_for_selector("#tag", state="visible")
+    for width, height in [(320,568),(390,844),(768,1024),(1440,900),(1920,1080)]:
+        p.set_viewport_size(dict(width=width, height=height))
+        p.evaluate("document.fonts.ready")
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    p.set_viewport_size(dict(width=768, height=920))
+    cases = [(0,"sun"), (2,"partly"), (3,"cloud"), (45,"fog"), (51,"rain"),
+             (71,"snow"), (82,"rain"), (85,"snow"), (95,"storm"), (99,"storm")]
+    for night in (False, True):
+        for code, kind in cases:
+            city = f"City {night} {code}"
+            p.evaluate("city => search(city)", city)
+            p.evaluate("() => new Promise(resolve => requestAnimationFrame(resolve))")
+            assert p.evaluate("[state.kind,state.night,lastQuery,!!globe]") == [kind,night,city,True]
+    p.wait_for_function("roll === null")
+    for mode, status in [("missing","NOT FOUND"), ("fail","OFFLINE"), ("aqi","SYSTEM ONLINE")]:
+        p.evaluate("search('Johor')")
+        p.wait_for_function("roll === null")
+        assert p.inner_text("#status") == status
+        assert p.inner_text("#tempDisp") == "29°"
+    assert p.inner_text("#aqiDisp") == "--"
+    mode = ""
+    p.emulate_media(reduced_motion="reduce")
+    p.fill("input", "-12.4, -47.3")
+    p.press("input", "Enter")
+    p.wait_for_function("coords.innerText.includes('12.40° S') && state.reduced")
+    p.mouse.move(360,470)
+    p.mouse.down()
+    p.mouse.move(490,480,steps=6)
+    p.mouse.up()
+    p.mouse.wheel(0,40)
+    p.wait_for_function("!bgMusic.paused && !!globe")
+    p.add_init_script("""HTMLCanvasElement.prototype.getContext = new Proxy(
+        HTMLCanvasElement.prototype.getContext, {apply(t,s,a) {
+            return a[0].includes('webgl') ? null : t.apply(s,a);
+        }})""")
+    p.reload()
+    p.wait_for_function("!globe && tempDisp.textContent==='29°' && boot.hidden")
+    assert not errors, errors
+    print("Passed: startup, five viewports, 20 searches, API failures, controls, audio and static fallback")
+
+
+if __name__ == "__main__":
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(executable_path=which("chromium"), args=["--enable-unsafe-swiftshader"])
+        try:
+            exercise(browser.new_page())
+        finally:
+            browser.close()
+            server.shutdown()

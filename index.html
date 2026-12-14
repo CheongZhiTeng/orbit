@@ -1,92 +1,111 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>O R B I T | 3D Weather App</title>
 
-    <meta name="description" content="O R B I T is an immersive 3D weather dashboard visualizing live global atmospheric data — temperature, wind, humidity, pressure and AQI — with intuitive controls and city search.">
-    <meta name="keywords" content="weather, 3D, three.js, cyberpunk, sci-fi, interface, atmospheric monitoring, orbit system">
-    <meta name="author" content="GreenBugX">
+    <meta
+      name="description"
+      content="O R B I T is an immersive 3D weather dashboard visualizing live global atmospheric data — temperature, wind, humidity, pressure and AQI — with intuitive controls and city search."
+    />
+    <meta
+      name="keywords"
+      content="weather, 3D, three.js, cyberpunk, sci-fi, interface, atmospheric monitoring, orbit system"
+    />
+    <meta name="author" content="GreenBugX" />
 
-    <meta name="theme-color" content="#050505">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#050505" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="O R B I T | S Y S T E M  v9">
-    <meta property="og:description" content="O R B I T is an immersive 3D weather dashboard visualizing live global atmospheric data — temperature, wind, humidity, pressure and AQI — with intuitive controls and city search.">
-    <meta property="og:image" content="assets/favicon.svg"> <meta property="og:url" content="https://https://orbit3dweather.netlify.app/">
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Endfield Industry Project Orbit" />
+    <meta
+      property="og:description"
+      content="O R B I T is an immersive 3D weather dashboard visualizing live global atmospheric data — temperature, wind, humidity, pressure and AQI — with intuitive controls and city search."
+    />
+    <meta property="og:image" content="assets/favicon.svg" />
+    <meta property="og:url" content="https://orbit.endfield.link/" />
 
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="O R B I T | 3D Weather App">
-    <meta name="twitter:description" content="O R B I T is an immersive 3D weather dashboard visualizing live global atmospheric data — temperature, wind, humidity, pressure and AQI — with intuitive controls and city search.">
-    <meta name="twitter:image" content="assets/favicon.svg">
-    
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/simplex-noise/2.4.0/simplex-noise.min.js"></script>
-    <link rel="shortcut icon" href="assets/favicon.svg" type="image/x-icon">
-    <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-    <audio id="bg-music" loop>
-        <source src="assets/music2.mp3" type="audio/mpeg">
-    </audio>
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="O R B I T | 3D Weather App" />
+    <meta
+      name="twitter:description"
+      content="O R B I T is an immersive 3D weather dashboard visualizing live global atmospheric data — temperature, wind, humidity, pressure and AQI — with intuitive controls and city search."
+    />
+    <meta name="twitter:image" content="assets/favicon.svg" />
 
-    <div class="scanlines"></div>
-    <div id="loader" class="loader">ESTABLISHING UPLINK...</div>
-
-    <div id="cursor-layer">
-        <canvas id="trail-canvas"></canvas>
-        <div id="custom-cursor"></div>
-    </div>
-
-    <canvas id="webgl"></canvas>
-
-    <div id="ui-layer">
-        <header>
-            <div class="brand interactive" id="brandLogo">
-                Endfield Industry Project Orbit
-                <span>Atmospheric Monitoring</span>
-            </div>
-            
-            <div class="controls-container">
-                <div class="search-box interactive">
-                    <input type="text" id="cityInput" value="Johor" placeholder="ENTER COORDS" class="interactive">
-                    <button class="btn-search interactive" onclick="triggerSearch()">SCAN</button>
-                </div>
-            </div>
-        </header>
-
-        <div style="display: flex; justify-content: space-between; align-items: flex-end;">
-            <div class="weather-info interactive">
-                <div class="temp-huge" id="tempDisp">00°</div>
-                <div class="condition-glitch" id="condDisp">SYSTEM IDLE</div>
-                <div style="margin-top: 15px; font-size: 1rem; opacity: 0.7;" id="locDisp">--</div>
-            </div>
-
-            <div class="details-grid interactive">
-                <div class="detail-item">
-                    <div class="detail-label">Wind Speed</div>
-                    <div class="detail-val" id="windDisp">0 km/h</div>
-                </div>
-                <div class="detail-item">
-                    <div class="detail-label">Humidity</div>
-                    <div class="detail-val" id="humDisp">0%</div>
-                </div>
-                <div class="detail-item">
-                    <div class="detail-label">AQI</div>
-                    <div class="detail-val" id="aqiDisp">--</div>
-                </div>
-                <div class="detail-item">
-                    <div class="detail-label">Pressure</div>
-                    <div class="detail-val" id="pressDisp">-- hPa</div>
-                </div>
-            </div>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <audio id="bg-music" loop src="assets/music2.mp3"></audio>
+    <canvas
+      id="webgl"
+      aria-label="Interactive globe. Drag to rotate and pinch or scroll to zoom."
+    ></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <div id="tag" hidden></div>
+    <main>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="15" />
+            <ellipse cx="24" cy="24" rx="25" ry="7" transform="rotate(-38 24 24)" />
+            <circle cx="24" cy="24" r="4" fill="currentColor" />
+          </svg>
+          <div>Endfield Industry Project Orbit<small>Atmospheric Monitoring</small></div>
         </div>
-    </div>
-
+        <form role="search">
+          <input
+            aria-label="City or latitude, longitude"
+            id="cityInput"
+            value="Johor"
+            placeholder="CITY / LAT, LON"
+            required
+            maxlength="100"
+          /><button>SCAN</button>
+        </form>
+      </header>
+      <section id="hud">
+        <div>
+          <strong id="status" role="status">SYNCING</strong
+          ><small id="message" aria-live="polite">Weather uplink</small
+          ><canvas id="wave" width="300" height="74" aria-hidden="true"></canvas>
+        </div>
+        <div class="right">
+          <small>Local time</small><time id="local">--:--:--</time>
+          <div id="coords">LAT — &nbsp; LON —</div>
+        </div>
+      </section>
+      <div id="stage"></div>
+      <section id="readings">
+        <div id="summary">
+          <div id="tempDisp">--°</div>
+          <div>
+            <strong id="condDisp">STANDBY</strong>
+            <div id="locDisp">—</div>
+          </div>
+        </div>
+        <div class="details-grid">
+          <div><small>Wind speed</small><span id="windDisp">—</span> <em>km/h</em></div>
+          <div><small>Humidity</small><span id="humDisp">—</span> <em>%</em></div>
+          <div><small>US AQI</small><span id="aqiDisp">—</span></div>
+          <div><small>Pressure</small><span id="pressDisp">—</span> <em>hPa</em></div>
+        </div>
+      </section>
+      <footer>ORBIT V10 <i></i> LAST SYNC <span id="sync">--:--</span></footer>
+    </main>
+    <button id="boot" hidden aria-label="Skip startup animation">
+      <span>ENDFIELD INDUSTRY</span><b>INITIALIZING ORBIT...</b>
+      <span id="engine">[ .. ] RENDERING ENGINE</span><span id="particles">[ .. ] PARTICLE SYSTEM</span>
+      <span id="uplink">[ .. ] WEATHER UPLINK</span><span id="signal">[ .. ] LOCATION SIGNAL</span>
+      <b>PROJECT ORBIT</b><i></i><span>SKIP ›</span>
+    </button>
+    <script src="assets/lib/three.min.js"></script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script src="globe.js"></script>
+    <script src="effects.js"></script>
     <script src="script.js"></script>
-</body>
+  </body>
 </html>

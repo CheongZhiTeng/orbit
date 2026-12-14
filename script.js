@@ -3,11 +3,14 @@ const bgMusic = document.getElementById('bg-music');
 bgMusic.volume = 0.6;
 
 function startMusic() {
-    bgMusic.play().then(() => {
-        document.removeEventListener('click', startMusic);
-        document.removeEventListener('keydown', startMusic);
-    }).catch(error => {
-        if (error.name !== 'NotAllowedError') console.warn('Music playback failed', error);
+  bgMusic
+    .play()
+    .then(() => {
+      document.removeEventListener('click', startMusic);
+      document.removeEventListener('keydown', startMusic);
+    })
+    .catch((error) => {
+      if (error.name !== 'NotAllowedError') console.warn('Music playback failed', error);
     });
 }
 
@@ -15,356 +18,357 @@ document.addEventListener('click', startMusic);
 document.addEventListener('keydown', startMusic);
 startMusic();
 
-// Cursor
-const cursor = document.getElementById('custom-cursor');
-const trailCanvas = document.getElementById('trail-canvas');
-const trailCtx = trailCanvas.getContext('2d');
-
-let mouseX = window.innerWidth / 2;
-let mouseY = window.innerHeight / 2;
-let trailPoints = [];
-const trailLength = 20;
-
-function resizeTrail() {
-    trailCanvas.width = window.innerWidth;
-    trailCanvas.height = window.innerHeight;
+const $ = (id) => document.getElementById(id);
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const state = {
+  wind: 0,
+  precip: 0,
+  direction: 0,
+  kind: 'idle',
+  night: false,
+  level: innerWidth <= 768 ? 1 : 2,
+  reduced: motion.matches,
+  color: '#55edff',
+  heat: '#96ffe2',
+  x: 0,
+  y: 0,
+  t: 0,
+  intro: 0,
+  boost: 0,
+  busy: false,
+};
+const themes = {
+  sun: ['CLEAR', '#ffd166'],
+  partly: ['PARTLY CLOUDY', '#00f0ff'],
+  cloud: ['OVERCAST', '#8ca6c0'],
+  fog: ['FOG', '#b8c5d6'],
+  rain: ['RAIN', '#3388ff'],
+  snow: ['SNOW', '#bdefff'],
+  storm: ['THUNDERSTORM', '#a855f7'],
+  idle: ['UNKNOWN', '#55edff'],
+};
+function classify(code) {
+  if (code === 0) return 'sun';
+  if ([1, 2].includes(code)) return 'partly';
+  if (code === 3) return 'cloud';
+  if ([45, 48].includes(code)) return 'fog';
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return 'rain';
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return 'snow';
+  if ([95, 96, 99].includes(code)) return 'storm';
+  return 'idle';
 }
-window.addEventListener('resize', resizeTrail);
-resizeTrail();
-
-
-if (window.matchMedia("(pointer: fine)").matches) {
-    document.addEventListener('mousemove', (e) => {
-        mouseX = e.clientX;
-        mouseY = e.clientY;
-        cursor.style.left = mouseX + 'px';
-        cursor.style.top = mouseY + 'px';
-    });
-
-    document.querySelectorAll('.interactive').forEach(el => {
-        el.addEventListener('mouseenter', () => cursor.classList.add('active'));
-        el.addEventListener('mouseleave', () => cursor.classList.remove('active'));
-    });
-
-    animateTrail();
+let globe,
+  effects,
+  clock,
+  request,
+  lastQuery = '',
+  lastRefresh = 0;
+let transition,
+  roll,
+  bootTime = performance.now();
+function skip() {
+  $('boot').hidden = true;
+  state.intro = 0;
 }
-
-// Cursor Trail
-function animateTrail() {
-    trailPoints.push({ x: mouseX, y: mouseY });
-    if (trailPoints.length > trailLength) {
-        trailPoints.shift();
+try {
+  if (!motion.matches && !sessionStorage.getItem('orbit-v10')) {
+    $('boot').hidden = false;
+    state.intro = 1;
+    sessionStorage.setItem('orbit-v10', '1');
+  }
+} catch {}
+$('boot').onclick = skip;
+setTimeout(skip, 2500);
+function fallback() {
+  globe = null;
+  document.body.classList.add('fallback');
+  $('webgl').hidden = $('fx').hidden = $('tag').hidden = true;
+  $('engine').textContent = '[ -- ] STATIC MODE';
+  $('particles').textContent = '[ -- ] PARTICLE SYSTEM';
+}
+try {
+  globe = createGlobe($('webgl'), state);
+  effects = createEffects(state);
+  $('engine').textContent = '[ OK ] RENDERING ENGINE';
+  $('particles').textContent = '[ OK ] PARTICLE SYSTEM';
+} catch (e) {
+  console.warn('Static mode', e);
+  fallback();
+}
+$('webgl').addEventListener('webglcontextlost', fallback);
+function resize() {
+  if (innerWidth <= 768) state.level = Math.min(1, state.level);
+  globe?.resize();
+  effects?.resize();
+}
+window.addEventListener('resize', resize);
+const layoutObserver = new ResizeObserver(resize);
+for (const id of ['hud', 'readings', 'stage']) layoutObserver.observe($(id));
+motion.onchange = () => {
+  state.reduced = motion.matches;
+  if (state.reduced) {
+    state.x = state.y = 0;
+    state.busy = false;
+    skip();
+  }
+};
+function mix(a, b, f) {
+  const n = parseInt(a.slice(1), 16),
+    m = parseInt(b.slice(1), 16);
+  return (
+    '#' +
+    [16, 8, 0]
+      .map((s) =>
+        Math.round(((n >> s) & 255) * (1 - f) + ((m >> s) & 255) * f)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+function animateHUD(now) {
+  if (!state.reduced && !$('boot').hidden) state.intro = Math.max(0, 1 - (now - bootTime) / 2000) ** 2;
+  if (transition) {
+    const f = state.reduced ? 1 : Math.min(1, Math.max(0, (now - transition.start) / 1500));
+    for (const key of ['color', 'heat']) {
+      state[key] = mix(transition.from[key], transition.to[key], f);
+      document.documentElement.style.setProperty(key === 'color' ? '--accent' : '--heat', state[key]);
     }
-
-    trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
-
-    if (trailPoints.length > 1) {
-        trailCtx.beginPath();
-        trailCtx.moveTo(trailPoints[0].x, trailPoints[0].y);
-
-        for (let i = 1; i < trailPoints.length; i++) {
-            trailCtx.lineTo(trailPoints[i].x, trailPoints[i].y);
-        }
-
-        const style = getComputedStyle(document.body);
-        const color = style.getPropertyValue('--primary').trim();
-
-        trailCtx.lineCap = 'round';
-        trailCtx.lineJoin = 'round';
-        trailCtx.lineWidth = 2;
-
-        const grad = trailCtx.createLinearGradient(
-            trailPoints[0].x, trailPoints[0].y,
-            trailPoints[trailPoints.length - 1].x, trailPoints[trailPoints.length - 1].y
-        );
-        grad.addColorStop(0, 'rgba(0,0,0,0)');
-        grad.addColorStop(1, color);
-
-        trailCtx.strokeStyle = grad;
-        trailCtx.shadowBlur = 10;
-        trailCtx.shadowColor = color;
-        trailCtx.stroke();
+    if (f === 1) transition = null;
+  }
+  if (roll) {
+    const f = state.reduced ? 1 : Math.min(1, Math.max(0, (now - roll.start) / 500));
+    for (const [id, value, from] of roll.rows) {
+      $(id).textContent =
+        value == null
+          ? '--'
+          : Math.round(value + (from - value) * (1 - f) ** 3) + (id === 'tempDisp' ? '°' : '');
     }
-
-    requestAnimationFrame(animateTrail);
+    if (f === 1) roll = null;
+  }
 }
-
-
-// WebGL Globe
-const canvas = document.querySelector('#webgl');
-const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x050505, 0.02);
-
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-
-
-// function setCameraPosition() {
-//     if (window.innerWidth < 768) {
-//         camera.position.z = 9;
-//     } else {
-//         camera.position.z = 6;
-//     }
-// }
-// setCameraPosition();
-
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-const controls = new THREE.OrbitControls(camera, canvas);
-controls.enableDamping = true;
-controls.enableZoom = true;
-controls.maxDistance = 12;
-controls.zoomSpeed = 0.8;
-controls.autoRotate = true;
-controls.autoRotateSpeed = 1.0;
-
-function updateResponsiveValues() {
-    if (window.innerWidth < 768) {
-        // Mobile Settings
-        camera.position.z = 9;
-        controls.minDistance = 8;
-    } else {
-        // PC Settings
-        camera.position.z = 6;
-        controls.minDistance = 6;
-    }
-}
-updateResponsiveValues();
-
-const geometry = new THREE.IcosahedronGeometry(2, 4);
-geometry.userData = { originalPositions: geometry.attributes.position.array.slice() };
-
-const material = new THREE.MeshStandardMaterial({
-    color: 0x111111,
-    wireframe: true,
-    emissive: 0xffffff,
-    emissiveIntensity: 0.8,
-    roughness: 0.2,
-    metalness: 0.9
-});
-
-const sphere = new THREE.Mesh(geometry, material);
-scene.add(sphere);
-
-const coreGeo = new THREE.IcosahedronGeometry(1.8, 2);
-const coreMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-const core = new THREE.Mesh(coreGeo, coreMat);
-sphere.add(core);
-
-
-const starsGeo = new THREE.BufferGeometry();
-const starsCount = 3000;
-const starPos = new Float32Array(starsCount * 3);
-for (let i = 0; i < starsCount * 3; i++) starPos[i] = (Math.random() - 0.5) * 100;
-starsGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-const starsMat = new THREE.PointsMaterial({ color: 0x888888, size: 0.1 });
-const starField = new THREE.Points(starsGeo, starsMat);
-scene.add(starField);
-
-
-// Weather Particles
-let weatherParticles = null;
-function updateParticles(type) {
-    if (weatherParticles) { scene.remove(weatherParticles); weatherParticles.geometry.dispose(); }
-    if (type === 'clear') return;
-
-    const count = type === 'rain' ? 3000 : 1500;
-    const geo = new THREE.BufferGeometry();
-    const pos = new Float32Array(count * 3);
-    const vels = [];
-    for (let i = 0; i < count * 3; i += 3) {
-        pos[i] = (Math.random() - 0.5) * 20;
-        pos[i + 1] = Math.random() * 20;
-        pos[i + 2] = (Math.random() - 0.5) * 20;
-        vels.push(Math.random() * 0.2 + 0.1);
-    }
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({
-        color: type === 'rain' ? 0xaaaaaa : 0xffffff,
-        size: type === 'rain' ? 0.05 : 0.08,
-        transparent: true, opacity: 0.6
-    });
-    weatherParticles = new THREE.Points(geo, mat);
-    weatherParticles.userData = { velocities: vels, type: type };
-    scene.add(weatherParticles);
-}
-
-
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
-scene.add(ambientLight);
-const mainLight = new THREE.PointLight(0xffffff, 1);
-mainLight.position.set(10, 10, 10);
-scene.add(mainLight);
-const coloredLight = new THREE.PointLight(0x00f0ff, 2, 20);
-coloredLight.position.set(-5, -5, 5);
-scene.add(coloredLight);
-
-const simplex = new SimplexNoise();
-const loader = document.getElementById('loader');
-
-// Search Func
-async function triggerSearch() {
-    const input = document.getElementById('cityInput').value.trim();
-    loader.style.display = 'block';
-
+let previous = 0,
+  slow = 0,
+  raf;
+function frame(now) {
+  if (document.hidden) return;
+  const elapsed = previous ? (now - previous) / 1000 : 0,
+    dt = Math.min(0.06, elapsed);
+  previous = now;
+  slow = elapsed > 1 / 30 ? slow + elapsed : 0;
+  if (slow >= 3 && state.level > 0) {
+    state.level--;
+    slow = 0;
+  }
+  state.boost = state.reduced ? 0 : Math.max(0, state.boost - dt * 0.55);
+  const speed = state.reduced ? 0 : dt;
+  state.t += speed;
+  animateHUD(now);
+  if (globe) {
     try {
-        let latitude, longitude, name, country, timezone;
-        const coordPattern = /^(-?\d+(\.\d+)?),\s*(-?\d+(\.\d+)?)$/;
-        const match = input.match(coordPattern);
-        if (match) {
-            latitude = parseFloat(match[1]);
-            longitude = parseFloat(match[3]);
-            try {
-                const revReq = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`);
-                const revData = await revReq.json();
-                name = revData.city || revData.locality || revData.principalSubdivision || "Unknown Location";
-                country = revData.countryName || "GPS Data";
-                
-            } catch (err) {
-                console.error("Reverse Geocoding Failed:", err);
-                name = `LAT: ${latitude.toFixed(2)}`;
-                country = `LON: ${longitude.toFixed(2)}`;
-            }
-        } else {
-            const geoReq = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${input}&count=1&language=en&format=json`);
-            const geoData = await geoReq.json();           
-            if (!geoData.results) throw new Error("Location not found");           
-            latitude = geoData.results[0].latitude;
-            longitude = geoData.results[0].longitude;
-            name = geoData.results[0].name;
-            country = geoData.results[0].country;
-        }
-
-        const wReq = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure,apparent_temperature,visibility&timezone=auto`);
-        const wData = await wReq.json();
-        const aqiReq = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latitude}&longitude=${longitude}&current=us_aqi`);
-        const aqiData = await aqiReq.json();
-
-        updateApp(wData.current, name, country, wData.timezone, aqiData.current.us_aqi);
-
+      effects.frame(state.t, speed, globe.frame(dt, state.t));
     } catch (e) {
-        console.error(e);
-        document.getElementById('condDisp').innerText = "SIGNAL LOSS";
-    } finally {
-        loader.style.display = 'none';
+      console.warn('Rendering interrupted', e);
+      fallback();
     }
+  }
+  raf = requestAnimationFrame(frame);
 }
-
-// Data Update
-function updateApp(data, city, country, tz, aqi) {
-    const temp = data.temperature_2m;
-    const wind = data.wind_speed_10m;
-    const code = data.weather_code;
-    const press = data.surface_pressure;
-
-    let colorHex = 0x00f0ff;
-    let cssColor = '#00f0ff';
-
-    if (temp < 10) { colorHex = 0x00ffff; cssColor = '#00ffff'; }
-    else if (temp >= 10 && temp < 25) { colorHex = 0x00ff88; cssColor = '#00ff88'; }
-    else if (temp >= 25) { colorHex = 0xff4400; cssColor = '#ff4400'; }
-
-    document.documentElement.style.setProperty('--primary', cssColor);
-
-    cursor.style.borderColor = cssColor;
-
-    gsap.to(material.emissive, { r: new THREE.Color(colorHex).r, g: new THREE.Color(colorHex).g, b: new THREE.Color(colorHex).b, duration: 1.5 });
-    gsap.to(coloredLight.color, { r: new THREE.Color(colorHex).r, g: new THREE.Color(colorHex).g, b: new THREE.Color(colorHex).b, duration: 1.5 });
-
-    const tempEl = document.getElementById('tempDisp');
-    let i = 0;
-    const interval = setInterval(() => {
-        tempEl.innerText = Math.floor(Math.random() * 99) + "°";
-        if (++i > 10) { clearInterval(interval); tempEl.innerText = Math.round(temp) + "°"; }
-    }, 40);
-
-    document.getElementById('locDisp').innerText = `${city}, ${country}`;
-    document.getElementById('windDisp').innerText = wind + " km/h";
-    document.getElementById('humDisp').innerText = data.relative_humidity_2m + "%";
-    document.getElementById('aqiDisp').innerText = aqi;
-    document.getElementById('pressDisp').innerText = press + " hPa";
-
-    let cond = "CLEAR";
-    let type = 'clear';
-    if (code > 3) cond = "CLOUDY";
-    if (code >= 51) { cond = "RAIN"; type = 'rain'; }
-    if (code >= 71) { cond = "SNOW"; type = 'snow'; }
-    document.getElementById('condDisp').innerText = cond;
-    document.getElementById('condDisp').style.color = cssColor;
-
-    updateParticles(type);
-    sphere.userData.windSpeed = wind;
-
-    if (osc) {
-        const targetFreq = 50 + (wind * 3);
-        gsap.to(osc.frequency, { value: targetFreq, duration: 2 });
-    }
+raf = requestAnimationFrame(frame);
+function tick() {
+  if (clock && !document.hidden) $('local').textContent = clock.format(new Date());
 }
-
-// Particles
-const clock = new THREE.Clock();
-function animate() {
-    requestAnimationFrame(animate);
-    const time = clock.getElapsedTime();
-    controls.update();
-    starField.rotation.y = time * 0.05;
-
-
-    const wind = sphere.userData.windSpeed || 5;
-    const intensity = 0.2 + (wind / 50);
-    const speed = 1 + (wind / 20);
-
-    const posAttribute = geometry.attributes.position;
-    const originalPos = geometry.userData.originalPositions;
-    const vector = new THREE.Vector3();
-
-    for (let i = 0; i < posAttribute.count; i++) {
-        const px = originalPos[i * 3];
-        const py = originalPos[i * 3 + 1];
-        const pz = originalPos[i * 3 + 2];
-        vector.set(px, py, pz).normalize();
-        const noise = simplex.noise3D(px * 0.5 + time * speed * 0.5, py * 0.5 + time * speed * 0.5, pz * 0.5);
-        const dist = 2 + (noise * intensity);
-        vector.multiplyScalar(dist);
-        posAttribute.setXYZ(i, vector.x, vector.y, vector.z);
+function update(place, current, timezone, aqi, manual) {
+  const { lat, lon, name, country } = place;
+  const kind = classify(current.weather_code),
+    night = current.is_day === 0;
+  const changed = state.kind !== kind || state.night !== night;
+  const [condition, accent] = themes[kind];
+  const temp = current.temperature_2m;
+  state.kind = kind;
+  state.night = night;
+  state.wind = current.wind_speed_10m ?? 0;
+  state.direction = current.wind_direction_10m ?? 0;
+  state.precip = current.precipitation ?? 0;
+  if (manual || changed) state.boost = state.reduced ? 0 : 1;
+  transition = {
+    start: performance.now(),
+    from: { color: state.color, heat: state.heat },
+    to: {
+      color: night ? (kind === 'sun' ? '#6366f1' : mix(accent, '#6366f1', 0.58)) : accent,
+      heat: temp < 10 ? '#6be5ff' : temp < 25 ? '#5effbc' : '#ff855a',
+    },
+  };
+  const values = {
+    tempDisp: temp,
+    windDisp: state.wind,
+    humDisp: current.relative_humidity_2m,
+    pressDisp: current.surface_pressure,
+    aqiDisp: aqi,
+  };
+  roll = {
+    start: performance.now(),
+    rows: Object.entries(values).map(([id, v]) => [id, v, parseFloat($(id).textContent) || 0]),
+  };
+  $('condDisp').textContent = condition;
+  $('locDisp').textContent = [name, country].filter(Boolean).join(', ');
+  $('tag').textContent = name;
+  $('coords').textContent =
+    'LAT ' +
+    Math.abs(lat).toFixed(2) +
+    '° ' +
+    (lat < 0 ? 'S' : 'N') +
+    '\nLON ' +
+    Math.abs(lon).toFixed(2) +
+    '° ' +
+    (lon < 0 ? 'W' : 'E');
+  clock = new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone || 'UTC',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+  tick();
+  $('sync').textContent = $('local').textContent.slice(0, 5);
+  if (manual || changed) {
+    if (manual) globe?.locate(lat, lon);
+    $('summary').classList.remove('glitch');
+    if (!state.reduced) {
+      void $('summary').offsetWidth;
+      $('summary').classList.add('glitch');
     }
-    posAttribute.needsUpdate = true;
-    geometry.computeVertexNormals();
-
-
-    if (weatherParticles) {
-        const pPos = weatherParticles.geometry.attributes.position.array;
-        const vels = weatherParticles.userData.velocities;
-        const type = weatherParticles.userData.type;
-        const speedFactor = (type === 'snow') ? 0.3 : 1.0;
-        for (let i = 0; i < pPos.length / 3; i++) {
-            pPos[i * 3 + 1] -= vels[i] * speedFactor;
-            if (pPos[i * 3 + 1] < -10) pPos[i * 3 + 1] = 10;
-            if (type === 'snow') {
-                pPos[i * 3] += Math.sin(time + pPos[i * 3 + 1]) * 0.01; 
-            }
-        }
-        weatherParticles.geometry.attributes.position.needsUpdate = true;
-    }
-    renderer.render(scene, camera);
+  }
 }
-
-window.addEventListener('resize', () => {
-
-    // setCameraPosition();
-    updateResponsiveValues();
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-
-
-    resizeTrail();
+async function json(url, signal, timeout = 9000) {
+  const task = new AbortController();
+  const stop = () => task.abort();
+  if (signal.aborted) stop();
+  signal.addEventListener('abort', stop, { once: true });
+  const timer = setTimeout(stop, timeout);
+  try {
+    const response = await fetch(url, { signal: task.signal });
+    if (!response.ok) throw Error('HTTP ' + response.status);
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+  }
+}
+async function locate(query, signal) {
+  const coords = query.match(/^([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)$/);
+  if (coords) {
+    const lat = Number(coords[1]),
+      lon = Number(coords[2]);
+    if (Math.abs(lat) > 90 || Math.abs(lon) > 180) throw RangeError();
+    const rev = await json(
+      'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
+        lat +
+        '&longitude=' +
+        lon +
+        '&localityLanguage=en',
+      signal,
+      3500,
+    ).catch(() => ({}));
+    return {
+      lat,
+      lon,
+      name: rev.city || rev.locality || rev.principalSubdivision || 'GPS POINT',
+      country: rev.countryName,
+    };
+  }
+  const geo = await json(
+    'https://geocoding-api.open-meteo.com/v1/search?name=' +
+      encodeURIComponent(query) +
+      '&count=1&language=en&format=json' +
+      (query.toLowerCase() === 'johor' ? '&countryCode=MY' : ''),
+    signal,
+  );
+  const hit = geo.results?.[0];
+  if (!hit) throw RangeError();
+  return { lat: hit.latitude, lon: hit.longitude, name: hit.name, country: hit.country };
+}
+async function search(query, manual = true) {
+  if (!query) return;
+  request?.abort();
+  const controller = (request = new AbortController()),
+    signal = controller.signal;
+  state.busy = manual && !state.reduced;
+  document.body.classList.add('busy');
+  $('status').textContent = 'SYNCING';
+  $('status').className = '';
+  $('message').textContent = 'Weather uplink';
+  if (manual) {
+    effects?.pulse();
+    if (!state.reduced) state.boost = 1;
+  }
+  try {
+    const place = await locate(query, signal);
+    if (signal.aborted) return;
+    $('signal').textContent = '[ OK ] LOCATION SIGNAL';
+    const params = '?latitude=' + place.lat + '&longitude=' + place.lon;
+    const [data, air] = await Promise.all([
+      json(
+        'https://api.open-meteo.com/v1/forecast' +
+          params +
+          '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,precipitation,is_day&timezone=auto',
+        signal,
+      ),
+      json(
+        'https://air-quality-api.open-meteo.com/v1/air-quality' + params + '&current=us_aqi',
+        signal,
+        4000,
+      ).catch(() => null),
+    ]);
+    if (signal.aborted) return;
+    if (!Number.isFinite(data.current?.temperature_2m)) throw Error('Missing weather');
+    update(place, data.current, data.timezone, air?.current?.us_aqi, manual || !lastQuery);
+    lastQuery = query;
+    $('status').textContent = 'SYSTEM ONLINE';
+    $('uplink').textContent = '[ OK ] WEATHER UPLINK';
+    $('message').textContent = air?.current?.us_aqi == null ? 'AQI unavailable' : 'Weather uplink';
+  } catch (e) {
+    if (signal.aborted) return;
+    $('status').textContent = e instanceof RangeError ? 'NOT FOUND' : 'OFFLINE';
+    $('status').className = 'error';
+    $('message').textContent = lastQuery
+      ? 'Last known data'
+      : e instanceof RangeError
+        ? 'Check location'
+        : 'Signal loss';
+    $('uplink').textContent = '[ -- ] WEATHER UPLINK';
+    if (!$('signal').textContent.includes('OK')) $('signal').textContent = '[ -- ] LOCATION SIGNAL';
+  } finally {
+    if (!signal.aborted) {
+      state.busy = false;
+      document.body.classList.remove('busy');
+      lastRefresh = Date.now();
+    }
+  }
+}
+document.querySelector('form').onsubmit = (e) => {
+  e.preventDefault();
+  search($('cityInput').value.trim());
+};
+function refresh() {
+  if (
+    !document.hidden &&
+    !document.body.classList.contains('busy') &&
+    Date.now() - lastRefresh >= 600000
+  )
+    search(lastQuery || 'Johor', false);
+}
+document.addEventListener('visibilitychange', () => {
+  cancelAnimationFrame(raf);
+  if (!document.hidden) {
+    previous = 0;
+    raf = requestAnimationFrame(frame);
+    tick();
+    refresh();
+  }
 });
-
-animate();
-triggerSearch();
-
-document.getElementById('cityInput').addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') triggerSearch();
-});
+setInterval(() => {
+  tick();
+  refresh();
+}, 1000);
+search($('cityInput').value);

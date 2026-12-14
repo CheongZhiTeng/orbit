@@ -2,7 +2,6 @@
 
 <p align="center">
     <img src="https://skillicons.dev/icons?i=js,html,css,threejs">
-    <a href="https://imgbb.com/"><img src="https://i.ibb.co/fdWs2j4g/gsap.png" alt="gsap"></a>
     <a href="https://imgbb.com/"><img src="https://i.ibb.co/fdtnVphJ/Webgl-Streamline-Simple-Icons-2.png" alt="Webgl" height="64" width="64"></a>
 </p>
 
@@ -12,9 +11,15 @@
 
 ## ✨ Demo & Preview
 
-Open [O R B I T](https://orbit3dweather.netlify.app/) in a browser (recommended: Chrome / Edge).
+Open [O R B I T](https://orbit.endfield.link/) in a browser (recommended: Chrome / Edge).
 
 ---
+
+## V10
+
+The default search covers Johor, Malaysia. Enter a city or a latitude and longitude separated by a comma. Drag to rotate and scroll or pinch to zoom. Weather refreshes every 10 minutes while visible. The clock uses the selected location's time zone. Night lights, satellites and the wind waveform are decorative.
+
+The globe and its orbits live in `globe.js`. Screen effects live in `effects.js`. The shared animation loop and weather requests live in `script.js`. Reduced motion suppresses the startup sequence, automatic rotation, flashes and bursts. Three.js r128, OrbitControls and the Rajdhani and Share Tech Mono fonts are served locally with their licenses in `assets/lib`.
 
 ## ✅ Features
 
@@ -22,7 +27,7 @@ Open [O R B I T](https://orbit3dweather.netlify.app/) in a browser (recommended:
 - Real-time weather data (temperature, wind, humidity, pressure, AQI)
 - Animated particle systems for rain/snow
 - Responsive controls (OrbitControls) and mobile-friendly fallback
-- Custom cursor + particle trail and UI scanlines effect
+- Cursor particle trail and UI scanlines effect
 - Looping background music
 
 ---
@@ -33,7 +38,7 @@ Open [O R B I T](https://orbit3dweather.netlify.app/) in a browser (recommended:
 - 🎨 **CSS3** — `styles.css` (custom properties, responsive layout)
 - 🟨 **JavaScript (ES6+)** — `script.js`
 - 🌍 **three.js** — WebGL rendering, geometries, materials, particles
-- ⚡ **GSAP** — smooth animations & transitions
+- ⚡ **Canvas 2D and requestAnimationFrame** — weather, telemetry and transitions
 - ☁️ **Open-Meteo API** — weather forecast and current conditions
 - 🗺️ **BigDataCloud (reverse geocoding)** — coordinates → nearest locality
 - 🌫 **Open-Meteo Air-Quality API** — current US AQI values
@@ -43,12 +48,16 @@ Open [O R B I T](https://orbit3dweather.netlify.app/) in a browser (recommended:
 ## 🔧 Local Setup
 
 1. Clone or download the repo.
-2. Open `index.html` in a modern browser.
+2. Run `python3 -m http.server 8000` and visit `http://localhost:8000/`.
 
 Notes:
 - Some browsers block audio autoplay; click, tap, or press a key to start the music.
 
 ---
+
+## Browser checks
+
+With Python Playwright and Chromium installed, run `python3 tests/smoke.py` from this directory. The test uses its own local server and simulated weather responses. Check live API access separately.
 
 ## 📡 Where Data Comes From
 
