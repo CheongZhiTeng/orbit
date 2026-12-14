@@ -47,3 +47,9 @@ The first stable GUI checkpoint remains `aa6f497`. The feature branch now also i
 2. Check physical iOS and Android devices, Safari, real GPU performance and extended sessions. Review upstream audio rights before reuse.
 3. Verify data terms, attribution, cache policy and CORS before considering a satellite feed or regional statistics. Simulated orbits and schematic links are the only included sources for those modes. Latency is omitted.
 4. Defer optional daylight and aurora until the core design and device performance have been reviewed. No push, DNS change or deployment was made.
+
+## Post-release update · provider integrations
+
+Supersedes the M2/M3 demonstration sources. Satellite now uses current TLE API records and local UTC propagation. Network displays connected public RIPE Atlas probe counts with optional illustrative links off by default. feeds.mjs handles request coalescing, cache and failure backoff. See DATA_SOURCES.md for limits. Tests use intercepted responses. Direct HTTPS checks of both providers failed at proxy CONNECT (403). Verify live responses and CORS before release.
+
+Removed 35,000 land samples, their shader and switch from all modes. Retained coastlines and the coordinate grid. Inspected Chromium [desktop](docs/review/coast1440.png) and [mobile](docs/review/coast390.png) captures with fixture weather. python3 tests/smoke.py passed including unavailable feeds, selection and static fallback. node tests/orbits.mjs passed including propagation, malformed inputs and stale cache checks.

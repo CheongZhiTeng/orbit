@@ -1,16 +1,22 @@
-// Original teaching diagram. Anchors are rounded regional centroids.
-// Edges are illustrative pairings, with no physical route or traffic data.
+import { read, utc } from './feeds.mjs';
+
+// Representative countries at approximate map centers. No individual probe locations.
 const regions = [
-  ['Southeast Asia', 6, 108],
-  ['East Asia', 35, 120],
-  ['South Asia', 23, 78],
-  ['Oceania', -25, 140],
-  ['West Asia', 32, 48],
-  ['Europe', 50, 10],
-  ['Africa', 5, 20],
-  ['North America', 42, -100],
-  ['South America', -15, -55],
+  ['Malaysia', 4, 102, 'MY'],
+  ['Japan', 36, 138, 'JP'],
+  ['India', 22, 79, 'IN'],
+  ['Australia', -25, 134, 'AU'],
+  ['Türkiye', 39, 35, 'TR'],
+  ['Germany', 51, 10, 'DE'],
+  ['Kenya', 0, 38, 'KE'],
+  ['United States', 39, -99, 'US'],
+  ['Brazil', -10, -52, 'BR'],
 ];
+const interval = 15 * 60000;
+export function count(data) {
+  if (!Number.isSafeInteger(data.count) || data.count < 0) throw Error('Missing count');
+  return data.count;
+}
 const pairs = [
   [0, 1],
   [0, 2],
@@ -30,19 +36,50 @@ const pairs = [
 export function mount(ui) {
   const { map, panel } = ui;
   panel.innerHTML = `
- <div class="kind">Schematic · Demo</div>
- <h3>Regional connectivity</h3>
- <p>Explore illustrative links between regions. Lines show example pairings only.</p>
- <div class="legend"><span>Region</span><span>Example link</span><span>Simulated flow</span></div>
- <label for="region">Region</label>
- <select id="region"><option value="">All regions</option></select>
- <div id="links"></div>
- <p>ORBIT diagram · Dec 2026<br>Global examples · No measurements</p>`;
-  const nodes = regions.map(([name, lat, lon]) => ({ name, lat, lon }));
+ <div class="kind">RIPE Atlas · Coverage</div>
+ <h3>Connected probes</h3>
+ <p>Connected public measurement probes by country. Counts reflect monitoring coverage only.</p>
+ <div class="legend"><span>Count available</span><span>Schematic link</span><span>Simulated flow</span></div>
+ <label for="region">Country</label>
+ <select id="region"><option value="">All countries</option></select>
+ <p id="reading"></p><div id="links"></div>
+ <p>Nine selected countries · Updated every 15 min<br>Optional links and flow are illustrative.</p>`;
+  const nodes = regions.map(([name, lat, lon, code]) => ({ name, lat, lon, code }));
   const select = panel.querySelector('select');
   const links = panel.querySelector('#links');
   for (const [i, node] of nodes.entries()) select.add(new Option(node.name, i));
   const edges = pairs.map(([a, b]) => ({ a: nodes[a], b: nodes[b] }));
+  const reading = panel.querySelector('#reading');
+  let next = 0, revision = 0;
+  function display() {
+    const selected = ui.selected();
+    const rows = selected ? [selected] : nodes;
+    revision++;
+    reading.style.whiteSpace = 'pre-line';
+    reading.textContent = rows.map(node => {
+      const r = node.result;
+      const value = !r ? '…' : r.value == null ? 'Unavailable' :
+        r.value.toLocaleString('en') + (r.failed ? ' · Stale' : '');
+      return node.name + ' · ' + value + (selected && r?.time ? '\nRetrieved ' + utc(r.time) : '');
+    }).join('\n');
+    const valid = rows.filter(n => n.result?.value != null);
+    const status = rows.some(n => !n.result) ? 'LOADING' : !valid.length ? 'UNAVAILABLE'
+      : valid.some(n => n.result.failed) ? 'STALE' : valid.length < rows.length ? 'PARTIAL' : 'AVAILABLE';
+    ui.status(status, 'RIPE Atlas');
+    links.hidden = !ui.has('links');
+  }
+  async function refresh() {
+    next = Infinity;
+    for (const node of nodes) {
+      if (!ui.active() || document.hidden) break;
+      const url = 'https://atlas.ripe.net/api/v2/probes/?status=1&is_public=true&page_size=1&country_code=' + node.code;
+      node.result = await read(url, interval, count);
+      if (!ui.active()) return;
+      display();
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    next = document.hidden ? 0 : Date.now() + interval;
+  }
   function choose(node) {
     select.value = node ? String(nodes.indexOf(node)) : '';
     links.replaceChildren();
@@ -61,9 +98,15 @@ export function mount(ui) {
       }
     }
     ui.select(node);
+    display();
   }
   select.onchange = () => choose(select.value === '' ? null : nodes[Number(select.value)]);
-  if (!map) return { update() {} };
+  choose(null);
+  function poll() {
+    if (Date.now() >= next && !document.hidden) refresh();
+    if (links.hidden === ui.has('links')) display();
+  }
+  if (!map) return { update: poll };
   const markers = map.points(nodes.length, 14);
   const packets = map.points(edges.length, 6);
   for (const node of nodes) node.vector = map.vector(node);
@@ -80,15 +123,17 @@ export function mount(ui) {
     edge.vertices = vertices;
     return { vector: vertices[0].clone() };
   });
-  map.pick(() => (ui.has('nodes') ? nodes : []), choose);
-  choose(null);
+  let visible = [];
+  map.pick(() => (ui.has('nodes') ? visible : []), choose);
   let last;
   return {
     update(dt, t) {
+      poll();
       markers.visible = ui.has('nodes');
-      if (last !== ui.selected()) {
-        last = ui.selected();
-        map.plot(markers, nodes, last);
+      if (last !== revision) {
+        last = revision;
+        visible = nodes.filter(node => node.result?.value != null);
+        map.plot(markers, visible, ui.selected());
       }
       packets.visible = ui.has('packets') && ui.has('links');
       edges.forEach((edge, i) => {

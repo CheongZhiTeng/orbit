@@ -26,7 +26,22 @@ def exercise(p):
 
     def weather(route):
         url = urlsplit(route.request.url)
-        if url.hostname == "geocoding-api.open-meteo.com":
+        if mode == "offline":
+            return route.abort()
+        if url.hostname == "tle.ivanstanojevic.me":
+            from datetime import datetime, timezone
+            ident = url.path.split("/")[-1]
+            day = datetime.now(timezone.utc).strftime("%y%j")
+            def checked(line):
+                assert len(line) == 68
+                return line + str(sum(int(c) if c.isdigit() else int(c == "-") for c in line) % 10)
+            data = dict(
+                line1=checked(f"1 {ident}U 98067A   {day}.00000000  .00000000  00000-0  00000-0 0  999"),
+                line2=checked(f"2 {ident}  51.6400 160.0000 0005000  12.0000  12.0000 15.4900000012345"),
+            )
+        elif url.hostname == "atlas.ripe.net":
+            data = dict(count=42)
+        elif url.hostname == "geocoding-api.open-meteo.com":
             name = parse_qs(url.query)["name"][0]
             lat, lon = cities.get(name, cities["Johor"])
             result = dict(name=name, latitude=lat, longitude=lon)
@@ -115,6 +130,7 @@ def exercise(p):
     p.mouse.wheel(0,40)
     p.wait_for_function("!bgMusic.paused && !!globe")
     p.click("#leftOpen")
+    assert p.get_by_text("Land particles").count() == 0
     p.click('label:has-text("Coastlines")')
     p.keyboard.press("Escape")
     assert p.evaluate("!state.layers.has('coast')")
@@ -132,14 +148,15 @@ def exercise(p):
     assert p.is_disabled("#pause")
     p.emulate_media(reduced_motion="no-preference")
     p.click("#pause")
-    assert p.inner_text("#pause") == "Resume simulation"
+    assert p.inner_text("#pause") == "Resume tracking"
     p.fill("#satFilter", "terra")
     assert p.locator("#catalog button").count() == 1
     p.emulate_media(reduced_motion="reduce")
     p.click('a[href="#network"]')
     p.select_option("#region", "0")
-    assert p.locator("#links button").count() == 3
-    assert p.inner_text("#status") == "SCHEMATIC"
+    assert p.is_hidden("#links")
+    p.wait_for_function("document.getElementById('reading').textContent.includes('Malaysia · 42')")
+    assert p.inner_text("#status") == "AVAILABLE"
     p.click('a[href="#earth"]')
     p.wait_for_function("state.selected?.type==='location'")
     assert p.evaluate("globe === initial")
@@ -156,6 +173,14 @@ def exercise(p):
     p.wait_for_function("state.weather.status === 'unavailable'")
     assert p.evaluate("!!globe && !state.weather.place")
     mode = ""
+    mode = "offline"
+    p.goto(f"http://127.0.0.1:{server.server_port}/?offline#satellite")
+    p.wait_for_function("document.body.dataset.status === 'unavailable' && document.querySelector('#other').textContent.includes('No recent')")
+    p.click('a[href="#network"]')
+    p.wait_for_function("document.querySelector('#reading')?.textContent.includes('Malaysia · Unavailable')")
+    assert p.evaluate("!!globe")
+    mode = ""
+    p.click('a[href="#earth"]')
     p.add_init_script("""HTMLCanvasElement.prototype.getContext = new Proxy(
         HTMLCanvasElement.prototype.getContext, {apply(t,s,a) {
             return a[0].includes('webgl') ? null : t.apply(s,a);

@@ -4,42 +4,7 @@ function rings(scale) {
   const atlas = require('world-atlas/land-' + scale + 'm.json');
   return feature(atlas, atlas.objects.land).features.flatMap((f) => f.geometry.coordinates.flat());
 }
-// Scan-convert the land polygons, then sample equally spaced parallel strips.
-const rows = Array.from({ length: 360 }, () => []);
-for (const ring of rings(50)) {
-  for (let i = 1; i < ring.length; i++) {
-    const [x, y] = ring[i - 1],
-      [u, v] = ring[i];
-    for (let j = Math.ceil((Math.min(y, v) + 90) / 0.5 - 0.5); j < rows.length; j++) {
-      const lat = (j + 0.5) * 0.5 - 90;
-      if (lat >= Math.max(y, v)) break;
-      rows[j].push(x + ((u - x) * (lat - y)) / (v - y));
-    }
-  }
-}
-const points = [];
-for (const [i, row] of rows.entries()) {
-  const lat = (i + 0.5) * 0.5 - 90,
-    step = 0.64 / Math.cos((lat * Math.PI) / 180);
-  row.sort((a, b) => a - b);
-  for (let j = 0; j < row.length - 1; j += 2) {
-    for (
-      let x = -180 + (Math.ceil((row[j] + 180) / step - (i % 2) * 0.5) + (i % 2) * 0.5) * step;
-      x < row[j + 1];
-      x += step
-    )
-      points.push([x, lat]);
-  }
-}
-// Shuffle once so every quality tier retains globally distributed points.
-let seed = 11;
-for (let i = points.length - 1; i > 0; i--) {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  const j = seed % (i + 1);
-  [points[i], points[j]] = [points[j], points[i]];
-}
-if (points.length < 35000) throw Error('Too few land samples');
-const pairs = points.slice(0, 35000);
+const pairs = [];
 for (const ring of rings(110)) {
   for (let i = 1; i < ring.length; i++) {
     const a = ring[i - 1],

@@ -5,7 +5,7 @@
     <a href="https://imgbb.com/"><img src="https://i.ibb.co/fdtnVphJ/Webgl-Streamline-Simple-Icons-2.png" alt="Webgl" height="64" width="64"></a>
 </p>
 
-**ORBIT** brings a particle Earth, modeled weather, simulated satellite orbits and a regional connectivity diagram into one WebGL scene.
+**ORBIT** brings a wireframe Earth, modeled weather, estimated satellite positions and public network measurement coverage into one WebGL scene.
 
 ---
 
@@ -21,18 +21,18 @@ Independent fan visualization. Use the four mode links above the globe. Search b
 
 - **Earth** opens on Johor, Malaysia. Search for a city or enter latitude and longitude separated by a comma. Searching from Satellite or Network returns to Earth.
 - **Weather** adds wind direction and an illustrative waveform. Model conditions refresh every ten minutes while Earth or Weather is visible. The location clock uses local time. Model rain can differ from conditions on the street. On failure, the console marks the last successful result or shows that data is unavailable.
-- **Satellite** loads four synthetic civilian examples on demand. Use the inspector to filter, select a sample, show one orbit or pause the demonstration. Reduced motion freezes the simulation. The positions do not track real vehicles.
-- **Network** loads a schematic of nine regions. Select a region to highlight example links. Switch nodes, links and simulated flow in Layers. No physical routes, latency or traffic are measured.
+- **Satellite** fetches public elements for ISS, Hubble, Terra and Aqua from TLE API. SGP4 estimates positions at the device's current UTC time. Select a satellite to inspect its epoch and altitude or show its orbit. Resume jumps to the current time. Reduced motion freezes tracking.
+- **Network** reads connected public RIPE Atlas probe counts across nine countries every 15 minutes while open. Select a country to see retrieval time. Optional schematic links and simulated flow remain separate illustrations. Counts do not measure traffic or latency.
 
 ## Orbital Atlas
 
-The yellow land particles use Natural Earth (public domain) via world-atlas 2. The 1:50m land polygons supply the dots and 1:110m polygons supply coastline segments. The browser reads the packed local asset directly. Regenerate it only when changing the map, with Node and `world-atlas@2` and `topojson-client@3` available to `node tools/atlas.cjs`. The source license is included under assets/lib.
+The yellow coastline segments use Natural Earth (public domain) via world-atlas 2. The local atlas contains only 1:110m coastline segments. The browser reads the packed local asset directly. Regenerate it only when changing the map, with Node and `world-atlas@2` and `topojson-client@3` available to `node tools/atlas.cjs`. The source license is included under assets/lib.
 
 The globe and decorative orbits live in `globe.js`. The simulation and diagram use `satellite.mjs` and `network.mjs` with shared geometry helpers in `overlay.js`. Screen effects live in `effects.js`. The shared animation loop and weather requests live in `script.js` and `weather.js`. `console.js` manages mode routing and layers. Reduced motion suppresses the startup sequence, automatic rotation, flashes and bursts. Three.js r128, OrbitControls, satellite.js and the Inter, Rajdhani and Share Tech Mono fonts are served locally with their licenses in `assets/lib`.
 
 ## ✅ Features
 
-- Interactive 3D particle atlas with geographic coastlines
+- Interactive 3D wireframe atlas with geographic coastlines
 - Modeled weather data (temperature, wind, humidity, pressure, AQI)
 - Animated particle systems for rain/snow
 - Responsive controls (OrbitControls) and mobile-friendly fallback
@@ -66,7 +66,7 @@ Notes:
 
 ## Browser checks
 
-With Python Playwright and Chromium installed, run `python3 tests/smoke.py` from this directory. The test uses its own local server and simulated weather responses. Run `node tests/orbits.mjs` for the SGP4 reference and coordinate checks. Check live API access separately. See [test evidence and limitations](ORBIT_V12_PROGRESS.md).
+With Python Playwright and Chromium installed, run `python3 tests/smoke.py` from this directory. The test uses its own local server and simulated provider responses. Run `node tests/orbits.mjs` for the SGP4 reference and coordinate checks. Check live API access separately. See [test evidence and limitations](ORBIT_V12_PROGRESS.md).
 
 ## Publishing
 

@@ -76,7 +76,7 @@ function createGlobe(canvas, state) {
       }),
     ),
   );
-  // Packed lon/lat in hundredths of a degree. The final pairs form coastline segments.
+  // Packed lon/lat in hundredths of a degree. All pairs form coastline segments.
   const bytes = Uint8Array.from(atob(atlasData), (c) => c.charCodeAt(0));
   const view = new DataView(bytes.buffer);
   const xyz = new Float32Array((bytes.length / 4) * 3);
@@ -87,46 +87,13 @@ function createGlobe(canvas, state) {
   }
   const coast = add(
     new T.LineSegments(
-      geo(xyz.subarray(35000 * 3)),
+      geo(xyz),
       new T.LineBasicMaterial({ color, transparent: true, depthWrite: false }),
     ),
   );
   const uniforms = {
     clock: { value: 0 },
-    size: { value: 1 },
-    night: { value: 0 },
-    reveal: { value: 1 },
-    brightness: { value: 1 },
   };
-  const land = add(
-    new T.Points(
-      geo(xyz.subarray(0, 35000 * 3)),
-      new T.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        uniforms,
-        vertexShader: `
-      uniform float clock,size,night,reveal,brightness;
-      varying float intensity;
-      void main(){
-        float seed=fract(sin(dot(position,vec3(23.3,41.8,15.1)))*1234.5);
-        float city=night*step(.975,seed);
-        float wave=pow(max(0.,cos(position.y*6.+position.x*4.-clock*1.4)),12.);
-        vec4 p=modelViewMatrix*vec4(position,1.);
-        float face=dot(normalize(normalMatrix*position),normalize(-p.xyz));
-        intensity=brightness*smoothstep(-.01,.32,face)*(.67+.14*sin(clock*(.8+seed)+seed*61.)+.24*wave+.4*city)*smoothstep(seed*.58,seed*.58+.42,reveal);
-        gl_Position=projectionMatrix*p;
-        gl_PointSize=max(1.25,size*(.85+seed*.32+.82*city)*7./(-p.z));
-      }`,
-        fragmentShader: `
-      varying float intensity;
-      void main(){
-        float r=length(gl_PointCoord-.5);
-        gl_FragColor=vec4(1.,.92,.025,intensity*(1.-smoothstep(.29,.5,r)));
-      }`,
-      }),
-    ),
-  );
   const grid = [];
   for (let lat = -75; lat <= 75; lat += 15)
     grid.push(
@@ -324,11 +291,9 @@ function createGlobe(canvas, state) {
     camera.setViewOffset(w, h, 0, h / 2 - centerY, w, h);
     renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1.5, 2][state.level]));
     renderer.setSize(w, h, false);
-    uniforms.size.value = Math.max(1.55, diameter * 0.0027) * renderer.getPixelRatio();
   }
   function quality() {
     level = state.level;
-    land.geometry.setDrawRange(0, [7000, 15000, 35000][level]);
     stars.geometry.setDrawRange(0, [1200, 3000, 8000][level]);
     dust.forEach((p) => p.geometry.setDrawRange(0, [133, 400, 1000][level]));
     rings.forEach((r, j) => {
@@ -354,10 +319,6 @@ function createGlobe(canvas, state) {
     if (level !== state.level) quality();
     const speed = state.reduced ? 0 : dt;
     uniforms.clock.value = t;
-    uniforms.night.value = Number(state.night && state.layers.has('weather'));
-    const strength = state.mode === 'network' ? 0.27 : state.mode === 'satellite' ? 0.54 : 1;
-    uniforms.brightness.value +=
-      (strength - uniforms.brightness.value) * (state.reduced ? 1 : Math.min(1, dt * 10));
     controls.update();
     if (focus > 0) {
       focus = Math.max(0, focus - (state.reduced ? 1 : dt / 1.35));
@@ -369,7 +330,6 @@ function createGlobe(canvas, state) {
     color.set(state.color);
     heat.set(state.heat);
     const layers = state.layers;
-    land.visible = layers.has('land');
     coast.visible = layers.has('coast');
     stars.visible = layers.has('stars');
     stars.rotation.y = t * 0.009;
@@ -396,8 +356,7 @@ function createGlobe(canvas, state) {
       m.scale.setScalar(2 * build);
       m.material.opacity = build * (0.145 + 0.28 * boost);
     }
-    uniforms.reveal.value = ramp(2, 0.6);
-    coast.material.opacity = 0.55 * uniforms.reveal.value;
+    coast.material.opacity = 0.82 * ramp(2, 0.6);
     scan.visible = beam.visible = elapsed >= 2.6;
     beam.material.opacity = 0.17 + 0.6 * boost;
     scan.rotation.y += ((speed * tau) / 10) * (1 + boost * 2);

@@ -14,7 +14,7 @@ function createLayers(state) {
   }
   function register(key, definition) {
     definitions.set(key, definition);
-    preferences[key] = typeof saved[key] === 'boolean' ? saved[key] : true;
+    preferences[key] = typeof saved[key] === 'boolean' ? saved[key] : !['links', 'packets'].includes(key);
   }
   function remove(key) {
     const layer = mounted.get(key);
@@ -79,11 +79,10 @@ function createLayers(state) {
   const base = ['earth', 'weather'];
   const all = [...base, 'satellite', 'network'];
   for (const [key, title, symbol, group, modes] of [
-    ['nodes', 'Regional nodes', 'waypoints', 'Diagram', ['network']],
-    ['links', 'Example links', 'route', 'Diagram', ['network']],
-    ['packets', 'Simulated flow', 'activity', 'Diagram', ['network']],
-    ['objects', 'Satellite markers', 'satellite', 'Simulation', ['satellite']],
-    ['land', 'Land particles', 'earth', 'Surface', all],
+    ['nodes', 'Country markers', 'waypoints', 'Network', ['network']],
+    ['links', 'Schematic links', 'route', 'Network', ['network']],
+    ['packets', 'Simulated flow', 'activity', 'Network', ['network']],
+    ['objects', 'Satellite markers', 'satellite', 'Tracking', ['satellite']],
     ['coast', 'Coastlines', 'mountain', 'Surface', all],
     ['grid', 'Coordinate grid', 'grid-2x2', 'Surface', all],
     ['pin', 'Location marker', 'map-pin', 'Surface', base],
@@ -248,6 +247,7 @@ function setupConsole() {
     const session = (extension = { mode });
     const panel = $('other');
     function status(label, source) {
+      if (extension !== session) return;
       $('status').textContent = label;
       $('source').textContent = source;
       $('compactTemp').textContent = label;
@@ -272,13 +272,22 @@ function setupConsole() {
         map?.dispose();
         panel.replaceChildren();
       };
-      const layer = module.mount({
+      const layer = await module.mount({
+        status,
+        active: () => extension === session,
+        reload() {
+          if (extension !== session) return;
+          session.dispose();
+          state.selected = null;
+          openMode(mode);
+        },
         panel,
         map,
         has: layers.has,
         reduced: () => state.reduced,
         selected: () => state.selected,
         select(item) {
+          if (extension !== session) return;
           state.selected = item;
           $('compactPlace').textContent = item?.name || mode.toUpperCase();
           if (item) {
@@ -295,8 +304,7 @@ function setupConsole() {
           failed(error);
         }
       };
-      if (mode === 'satellite') status('SIMULATION', 'Orbital examples');
-      else status('SCHEMATIC', 'ORBIT demo');
+
     } catch (error) {
       failed(error);
     }

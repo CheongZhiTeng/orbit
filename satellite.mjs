@@ -1,15 +1,29 @@
-// Original classroom examples. The phases and planes are invented, not tracking data.
+import { read, utc } from './feeds.mjs';
 import * as sgp from './assets/lib/satellite.mjs';
-export const epoch = '2026-01-01T00:00:00Z';
-const origin = Date.parse(epoch);
-const examples = [
-  ['ISS', 'Research station', 51.64, 15.49, 160, 12],
-  ['Hubble', 'Telescope', 28.47, 15.16, 128, 70],
-  ['Terra', 'Earth observation', 98.2, 14.57, 224, 42],
-  ['Aqua', 'Earth observation', 98.2, 14.57, 65, 123],
+const catalog = [
+  [25544, 'ISS', 'Research station'],
+  [20580, 'Hubble', 'Telescope'],
+  [25994, 'Terra', 'Earth observation'],
+  [27424, 'Aqua', 'Earth observation'],
 ];
+const hour = 3600000;
+export function parseTLE(data, id) {
+  const { line1, line2 } = data;
+  if (!line1?.startsWith('1 ' + id + ' ') && !line1?.startsWith('1 ' + id + 'U'))
+    throw Error('Wrong satellite');
+  if (!line2?.startsWith('2 ' + id + ' ')) throw Error('Invalid TLE');
+  for (const line of [line1, line2]) {
+    const sum = [...line.slice(0,68)].reduce((n,c) => n + (c === '-' ? 1 : Number(c) || 0), 0);
+    if (String(sum % 10) !== line[68]) throw Error('Checksum');
+  }
+  const record = sgp.twoline2satrec(line1, line2);
+  const epoch = Math.round((record.jdsatepoch - 2440587.5) * 86400000);
+  const period = 120 * Math.PI / record.no;
+  if (!Number.isFinite(epoch) || !(period > 4500 && period < 7500)) throw Error('Invalid orbit');
+  return { record, epoch, period };
+}
 export function position(record, seconds) {
-  const date = new Date(origin + seconds * 1000);
+  const date = new Date(seconds * 1000);
   const vector = sgp.propagate(record, date).position;
   if (!vector) throw Error('Propagation failed');
   const geo = sgp.eciToGeodetic(vector, sgp.gstime(date));
@@ -22,44 +36,48 @@ export function position(record, seconds) {
     throw Error('Invalid orbital position');
   return point;
 }
-export function samples() {
-  return examples.map(([name, category, inclination, motion, node, phase], i) => {
-    const record = sgp.json2satrec({
-      NORAD_CAT_ID: i + 1,
-      EPOCH: epoch,
-      MEAN_MOTION: motion,
-      MEAN_MOTION_DOT: 0,
-      MEAN_MOTION_DDOT: 0,
-      BSTAR: 0,
-      INCLINATION: inclination,
-      RA_OF_ASC_NODE: node,
-      ECCENTRICITY: 0.0005,
-      ARG_OF_PERICENTER: 0,
-      MEAN_ANOMALY: phase,
-    });
-    return { name, category, record, period: 86400 / motion, ...position(record, 0) };
-  });
+
+async function load([id, name, category]) {
+  const result = await read('https://tle.ivanstanojevic.me/api/tle/' + id, 6 * hour, data => parseTLE(data,id));
+  if (!result.value) return null;
+  const age = Date.now() - result.value.epoch;
+  if (age > 7 * 24 * hour || age < -hour) return null;
+  try {
+    return { name, category, ...result.value, fetched: result.time, stale: result.failed || age > 48 * hour,
+      ...position(result.value.record, Date.now()/1000) };
+  } catch { return null; }
 }
-export function mount(ui) {
-  const list = samples();
+export async function mount(ui) {
+  ui.status('LOADING', 'TLE API');
+  const list = (await Promise.all(catalog.map(load))).filter(Boolean);
+  if (!ui.active()) return;
+  const refreshAt = Date.now() + 6 * hour;
+  if (!list.length) {
+    ui.status('UNAVAILABLE', 'TLE API');
+    ui.panel.textContent = 'No recent orbital elements available. Try again later.';
+    return { update() { if (Date.now() >= refreshAt) ui.reload(); } };
+  }
+  const source = 'TLE API · SGP4';
+  const label = list.some(item => item.stale) ? 'STALE' : 'ESTIMATED';
+  ui.status(label, source);
   const map = ui.map;
   const panel = ui.panel;
   panel.innerHTML = `
- <div class="kind">SGP4 · Simulation</div>
+ <div class="kind">SGP4 · Propagated</div>
  <h3>Civilian satellites</h3>
- <p>Synthetic elements · 01 Jan 2026<br>Epoch 00:00 UTC · <time id="sampleTime"></time></p>
+ <p>TLE API via CelesTrak · ${list.length}/4 available<br>Position at <time id="sampleTime"></time></p>
  <input id="satFilter" placeholder="Find satellite" aria-label="Find satellite" type="search">
  <select id="category" aria-label="Satellite category"><option value="">All categories</option></select>
  <div id="catalog"></div>
  <div id="profile" hidden><div class="kind">Estimated altitude</div><strong id="altitude"></strong>
- <label>Show orbit<input type="checkbox" id="showPath"></label>
+ <p id="details"></p><label>Show orbit<input type="checkbox" id="showPath"></label>
  <button id="clear">Clear selection</button></div>
 
- <button id="pause">Pause simulation</button>`;
+ <button id="pause">Pause tracking</button>`;
   const el = (id) => panel.querySelector('#' + id);
   for (const type of new Set(list.map((item) => item.category)))
     el('category').add(new Option(type, type));
-  let seconds = 0,
+  let seconds = Date.now()/1000,
     step = -1,
     paused = false,
     filtered = list,
@@ -67,6 +85,7 @@ export function mount(ui) {
   const markers = map?.points(list.length, 11);
   function select(item) {
     ui.select(item);
+    if (item) el('details').textContent = (item.stale ? 'Stale · ' : '') + 'Epoch ' + utc(item.epoch) + ' · Retrieved ' + utc(item.fetched);
     el('profile').hidden = !item;
     el('showPath').checked = false;
     step = -1;
@@ -97,9 +116,10 @@ export function mount(ui) {
   const pause = el('pause');
   function showPauseState() {
     pause.disabled = ui.reduced();
+    ui.status(paused || pause.disabled ? 'PAUSED' : label, source);
     pause.textContent = pause.disabled
       ? 'Paused · Reduced motion'
-      : paused ? 'Resume simulation' : 'Pause simulation';
+      : paused ? 'Resume tracking' : 'Pause tracking';
   }
   showPauseState();
   pause.onclick = () => {
@@ -115,13 +135,17 @@ export function mount(ui) {
   return {
     update(dt) {
       if (pause.disabled !== ui.reduced()) showPauseState();
-      if (!paused && !pause.disabled) seconds = (seconds + dt) % 86400;
+      if (Date.now() >= refreshAt && !document.hidden) {
+        if (ui.active()) ui.reload();
+        return;
+      }
+      if (!paused && !pause.disabled) seconds = Date.now()/1000;
       // Sample one second apart. Interpolate projected 3D vectors, including across ±180°.
       const second = Math.floor(seconds);
       const selected = ui.selected();
       if (second !== step) {
         step = second;
-        el('sampleTime').textContent = new Date(origin + step * 1000).toISOString().slice(11, 19);
+        el('sampleTime').textContent = utc(step * 1000);
         for (const item of filtered) {
           Object.assign(item, position(item.record, step));
           item.next = position(item.record, step + 1);
