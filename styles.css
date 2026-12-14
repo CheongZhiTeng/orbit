@@ -148,12 +148,13 @@ header {
     font-size: 1.5rem;
     border-left: 4px solid var(--primary);
     padding-left: 15px;
-    text-transform: uppercase;
+    text-wrap: balance;
     letter-spacing: 3px;
     transition: border-color 1s;
 }
 
 .brand span {
+    text-transform: uppercase;
     font-size: 0.8rem;
     opacity: 0.6;
     display: block;
