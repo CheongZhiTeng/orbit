@@ -282,6 +282,7 @@ function createGlobe(canvas, state) {
     target = new V(),
     start = new T.Quaternion(),
     end = new T.Quaternion();
+  const projected = new V();
   let focus = 0,
     hold = 0,
     drag = false,
@@ -300,6 +301,9 @@ function createGlobe(canvas, state) {
   function locate(lat, lon) {
     located = true;
     target.copy(at(lat * rad, lon * rad));
+    orient(lat, lon);
+  }
+  function orient(lat, lon) {
     start.copy(world.quaternion);
     // Align north with camera up even for locations close to the antimeridian.
     end.setFromEuler(new T.Euler(lat * rad, -lon * rad, 0, 'XYZ')).premultiply(camera.quaternion);
@@ -437,7 +441,7 @@ function createGlobe(canvas, state) {
       v.project(camera);
       return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * canvas.clientHeight) / 2];
     };
-    const p = pin.getWorldPosition(temp);
+    const p = pin.getWorldPosition(projected);
     const projectedPin = pin.visible && p.dot(camera.position) > 4.4 ? screen(p) : null;
     const center = screen(temp.set(0, 0, 0));
     const edge = screen(temp.set(2, 0, 0).applyQuaternion(camera.quaternion));
@@ -466,6 +470,7 @@ function createGlobe(canvas, state) {
   return {
     overlay: () => overlay(world, camera, renderer, at),
     locate,
+    orient,
     frame,
     resize,
     zoom,

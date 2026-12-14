@@ -1116,3 +1116,26 @@ body:has(#boot:not([hidden])) main {
 #other #links button {
   justify-content: flex-start;
 }
+
+.low-motion *,
+.low-motion *:before,
+.low-motion *:after {
+  animation: none !important;
+  transition: none !important;
+}
+#tools button:focus-visible:after {
+  content: attr(title);
+  position: absolute;
+  bottom: 52px;
+  background: var(--raised);
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+@media (max-width: 950px) {
+  #cityInput,
+  #satFilter,
+  #category,
+  #region {
+    font-size: 16px;
+  }
+}

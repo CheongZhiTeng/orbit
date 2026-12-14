@@ -94,9 +94,17 @@ export function mount(ui) {
   }
   el('category').onchange = el('satFilter').oninput = filter;
   el('clear').onclick = () => select(null);
-  el('pause').onclick = () => {
+  const pause = el('pause');
+  function showPauseState() {
+    pause.disabled = ui.reduced();
+    pause.textContent = pause.disabled
+      ? 'Paused · Reduced motion'
+      : paused ? 'Resume simulation' : 'Pause simulation';
+  }
+  showPauseState();
+  pause.onclick = () => {
     paused = !paused;
-    el('pause').textContent = paused ? 'Resume simulation' : 'Pause simulation';
+    showPauseState();
   };
   el('showPath').onchange = () => {
     step = -1;
@@ -106,7 +114,8 @@ export function mount(ui) {
   map?.pick(() => (enabled() ? filtered : []), select);
   return {
     update(dt) {
-      if (!paused) seconds = (seconds + dt) % 86400;
+      if (pause.disabled !== ui.reduced()) showPauseState();
+      if (!paused && !pause.disabled) seconds = (seconds + dt) % 86400;
       // Sample one second apart. Interpolate projected 3D vectors, including across ±180°.
       const second = Math.floor(seconds);
       const selected = ui.selected();

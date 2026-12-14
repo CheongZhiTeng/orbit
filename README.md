@@ -5,13 +5,13 @@
     <a href="https://imgbb.com/"><img src="https://i.ibb.co/fdtnVphJ/Webgl-Streamline-Simple-Icons-2.png" alt="Webgl" height="64" width="64"></a>
 </p>
 
-**O R B I T | 3D Weather App** is a cyberpunk-inspired, interactive WebGL-based weather dashboard with real-time telemetry, atmospheric visualization, and an immersive UI.
+**ORBIT** brings a particle Earth, modeled weather, simulated satellite orbits and a regional connectivity diagram into one WebGL scene.
 
 ---
 
 ## ✨ Demo & Preview
 
-Open [O R B I T](https://orbit.endfield.link/) in a browser (recommended: Chrome / Edge).
+The [production site](https://orbit.endfield.link/) runs the published version. Review V12 locally or compare the [desktop](docs/review/after1440.png) and [phone](docs/review/after390.png) captures from the GUI checkpoint.
 
 ---
 
@@ -19,25 +19,24 @@ Open [O R B I T](https://orbit.endfield.link/) in a browser (recommended: Chrome
 
 Independent fan visualization. Use the four mode links above the globe. Search by place or decimal coordinates. The settings panel stores graphics and reduced-motion preferences locally. Toggle layers, drag or pinch, or focus the globe and use arrows and +/−. Escape dismisses drawers or exits clean view. On compact displays tap the location summary to inspect readings. See [data sources](DATA_SOURCES.md) and [progress](ORBIT_V12_PROGRESS.md).
 
-Serve the repository root with the command below. Run the smoke suite using Python Playwright and Chromium. For an authorized release review the feature diff and merge through the existing Pages publishing branch. Verify the Pages workflow, CNAME and relative assets. No build or secrets are needed.
+- **Earth** opens on Johor, Malaysia. Search for a city or enter latitude and longitude separated by a comma. Searching from Satellite or Network returns to Earth.
+- **Weather** adds wind direction and an illustrative waveform. Model conditions refresh every ten minutes while Earth or Weather is visible. The location clock uses local time. Model rain can differ from conditions on the street. On failure, the console marks the last successful result or shows that data is unavailable.
+- **Satellite** loads four synthetic civilian examples on demand. Use the inspector to filter, select a sample, show one orbit or pause the demonstration. Reduced motion freezes the simulation. The positions do not track real vehicles.
+- **Network** loads a schematic of nine regions. Select a region to highlight example links. Switch nodes, links and simulated flow in Layers. No physical routes, latency or traffic are measured.
 
 ## Orbital Atlas
 
 The yellow land particles use Natural Earth (public domain) via world-atlas 2. The 1:50m land polygons supply the dots and 1:110m polygons supply coastline segments. The browser reads the packed local asset directly. Regenerate it only when changing the map, with Node and `world-atlas@2` and `topojson-client@3` available to `node tools/atlas.cjs`. The source license is included under assets/lib.
 
-
-
-The default search covers Johor, Malaysia. Enter a city or a latitude and longitude separated by a comma. Drag to rotate and scroll or pinch to zoom. Weather refreshes every 10 minutes while visible. The clock uses the selected location's time zone. Night lights, satellites and the wind waveform are decorative.
-
-The globe and its orbits live in `globe.js`. Screen effects live in `effects.js`. The shared animation loop and weather requests live in `script.js` and `weather.js`. `console.js` manages mode routing and layers. Reduced motion suppresses the startup sequence, automatic rotation, flashes and bursts. Three.js r128, OrbitControls and the Rajdhani and Share Tech Mono fonts are served locally with their licenses in `assets/lib`.
+The globe and decorative orbits live in `globe.js`. The simulation and diagram use `satellite.mjs` and `network.mjs` with shared geometry helpers in `overlay.js`. Screen effects live in `effects.js`. The shared animation loop and weather requests live in `script.js` and `weather.js`. `console.js` manages mode routing and layers. Reduced motion suppresses the startup sequence, automatic rotation, flashes and bursts. Three.js r128, OrbitControls, satellite.js and the Inter, Rajdhani and Share Tech Mono fonts are served locally with their licenses in `assets/lib`.
 
 ## ✅ Features
 
 - Interactive 3D particle atlas with geographic coastlines
-- Real-time weather data (temperature, wind, humidity, pressure, AQI)
+- Modeled weather data (temperature, wind, humidity, pressure, AQI)
 - Animated particle systems for rain/snow
 - Responsive controls (OrbitControls) and mobile-friendly fallback
-- Cursor particle trail and UI scanlines effect
+- Pointer feedback, search transitions and optional simulated flow
 - Looping background music
 
 ---
@@ -67,7 +66,11 @@ Notes:
 
 ## Browser checks
 
-With Python Playwright and Chromium installed, run `python3 tests/smoke.py` from this directory. The test uses its own local server and simulated weather responses. Check live API access separately.
+With Python Playwright and Chromium installed, run `python3 tests/smoke.py` from this directory. The test uses its own local server and simulated weather responses. Run `node tests/orbits.mjs` for the SGP4 reference and coordinate checks. Check live API access separately. See [test evidence and limitations](ORBIT_V12_PROGRESS.md).
+
+## Publishing
+
+The repository root is a static site. No build, backend or API keys are required. After release authorization, review the feature diff and merge through the existing GitHub Pages publishing branch. Keep CNAME and .nojekyll intact. Verify the Pages workflow, the custom domain, relative asset paths and JavaScript MIME types for the on-demand modules.
 
 ## 📡 Where Data Comes From
 

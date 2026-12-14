@@ -329,7 +329,11 @@ async function search(query, manual = true) {
     ]) {
       if (!Number.isFinite(data.current[field])) data.current[field] = null;
     }
-    if (typeof data.current.time !== 'string') data.current.time = null;
+    if (
+      typeof data.current.time !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(data.current.time)
+    )
+      data.current.time = null;
     state.selected = { type: 'location', ...place };
     Object.assign(info, {
       status: 'available',
@@ -391,7 +395,10 @@ function renderStatus() {
   else if (info.aqi === null) message = 'AQI unavailable';
   $('message').hidden = !message;
   $('message').textContent = message;
-  if (weather && info.place && error) $('compactTemp').textContent = 'Last known';
+  if (weather && info.place && error) {
+    $('compactTemp').textContent = 'Last known';
+    if (info.epoch) $('message').textContent = message + ' Model date ' + info.epoch.slice(0, 10) + '.';
+  }
   if (!info.place && weather) {
     $('locDisp').textContent = $('compactPlace').textContent = $('cityInput').value;
     $('coords').textContent = error ? 'Location unavailable' : 'Locating…';

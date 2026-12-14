@@ -149,6 +149,7 @@ function setupConsole() {
     $(side + 'Open').onclick = () => showPanel(side, true);
     panels[side].querySelector('button').onclick = () => showPanel(side, false);
   }
+  $('peek').setAttribute('aria-controls', 'inspector');
   $('peek').onclick = () => showPanel('right', true);
   $('shade').onclick = () => showPanel(drawer, false);
   $('preferences').onclick = () => $('settings').showModal();
@@ -170,6 +171,7 @@ function setupConsole() {
     state.reduced = motion.matches || prefs.motion;
     $('motion').checked = state.reduced;
     $('motion').disabled = motion.matches;
+    document.body.classList.toggle('low-motion', state.reduced);
     $('rotate').disabled = state.reduced || !globe;
     $('rotate').setAttribute('aria-pressed', String(!state.reduced && prefs.rotate));
     if (state.reduced) {
@@ -217,7 +219,7 @@ function setupConsole() {
     if (drawer) showPanel(drawer, false);
     if (reset) globe?.reset();
     const place = state.selected;
-    if (place) globe?.locate(place.lat, place.lon);
+    if (place) globe?.orient(place.lat, place.lon);
     else if (state.weather.place && state.mode === 'earth')
       globe?.locate(state.weather.place.lat, state.weather.place.lon);
   }
@@ -274,12 +276,13 @@ function setupConsole() {
         panel,
         map,
         has: layers.has,
+        reduced: () => state.reduced,
         selected: () => state.selected,
         select(item) {
           state.selected = item;
           $('compactPlace').textContent = item?.name || mode.toUpperCase();
           if (item) {
-            globe?.locate(item.lat, item.lon);
+            globe?.orient(item.lat, item.lon);
             if (drawer) showPanel(drawer, false);
             else if (!compact.matches) showPanel('right', true, false);
           }
@@ -307,8 +310,11 @@ function setupConsole() {
       else a.removeAttribute('aria-current');
     const mode = active.hash.slice(1);
     if (state.mode === mode) return;
+    $('inspector').scrollTop = 0;
+    $('layers').scrollTop = 0;
     closeSearch();
     if (drawer) showPanel(drawer, false);
+    if (state.mode) globe?.cancel();
     extension?.dispose?.();
     extension = null;
     state.mode = mode;

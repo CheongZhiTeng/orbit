@@ -10,7 +10,7 @@ Started from clean work at f12c8aa, matching origin/main. Work proceeds on featu
 
 ## Baseline evidence
 
-Ran python3 -m http.server 8162 --bind 127.0.0.1 and python3 tests/smoke.py. Passed six focus cases, 20 weather transitions, zero and missing precipitation, service errors, controls, audio and static fallback. Live geocoding CONNECT returned 403. Review screenshots use stubbed Johor weather. SwiftShader Chromium, one 1.5 s animation callback sample per size, CSS pixels at DPR 1. No page errors. See before images in the separate orbit-v12 evidence folder.
+Ran python3 -m http.server 8162 --bind 127.0.0.1 and python3 tests/smoke.py. Passed six focus cases, 20 weather transitions, zero and missing precipitation, service errors, controls, audio and static fallback. Live geocoding CONNECT returned 403. Review screenshots use stubbed Johor weather. SwiftShader Chromium, one 1.5 s animation callback sample per size, CSS pixels at DPR 1. No page errors. See the [baseline captures](docs/review/) named before*.png.
 
 | Size | FPS | Findings |
 |---|---:|---|

@@ -124,10 +124,38 @@ def exercise(p):
         p.wait_for_function("mode => state.mode === mode", arg=mode)
         p.keyboard.press("Escape")
         assert p.evaluate("globe === initial")
+    p.set_viewport_size(dict(width=1280,height=800))
+    p.click('a[href="#satellite"]')
+    p.click("#catalog button:first-child")
+    p.check("#showPath")
+    p.wait_for_function("document.getElementById('altitude').textContent.includes('km')")
+    assert p.is_disabled("#pause")
+    p.emulate_media(reduced_motion="no-preference")
+    p.click("#pause")
+    assert p.inner_text("#pause") == "Resume simulation"
+    p.fill("#satFilter", "terra")
+    assert p.locator("#catalog button").count() == 1
+    p.emulate_media(reduced_motion="reduce")
+    p.click('a[href="#network"]')
+    p.select_option("#region", "0")
+    assert p.locator("#links button").count() == 3
+    assert p.inner_text("#status") == "SCHEMATIC"
+    p.click('a[href="#earth"]')
+    p.wait_for_function("state.selected?.type==='location'")
+    assert p.evaluate("globe === initial")
+    p.click("#focus")
+    p.wait_for_function("!tag.hidden && Math.abs(tag.getBoundingClientRect().left - 712) < 2", timeout=3000)
+    p.evaluate("Promise.all([search('London'),search('Sydney')])")
+    assert p.evaluate("lastQuery === 'Sydney'")
     p.click("#clean")
     assert p.is_hidden("nav")
     p.keyboard.press("Escape")
     assert p.is_visible("nav")
+    mode = "fail"
+    p.reload()
+    p.wait_for_function("state.weather.status === 'unavailable'")
+    assert p.evaluate("!!globe && !state.weather.place")
+    mode = ""
     p.add_init_script("""HTMLCanvasElement.prototype.getContext = new Proxy(
         HTMLCanvasElement.prototype.getContext, {apply(t,s,a) {
             return a[0].includes('webgl') ? null : t.apply(s,a);
@@ -135,7 +163,7 @@ def exercise(p):
     p.reload()
     p.wait_for_function("!globe && tempDisp.textContent==='29°' && boot.hidden")
     assert not errors, errors
-    print("Passed: startup, five viewports, 20 searches, API failures, controls, audio and static fallback")
+    print("Passed: startup, five viewports, weather, four modes, search cancellation, provider failures, controls, audio and static fallback")
 
 
 if __name__ == "__main__":
