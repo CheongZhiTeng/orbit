@@ -23,7 +23,7 @@ Open [O R B I T](https://orbit3dweather.netlify.app/) in a browser (recommended:
 - Animated particle systems for rain/snow
 - Responsive controls (OrbitControls) and mobile-friendly fallback
 - Custom cursor + particle trail and UI scanlines effect
-- Optional ambient audio with on/off control
+- Looping background music
 
 ---
 
@@ -46,7 +46,7 @@ Open [O R B I T](https://orbit3dweather.netlify.app/) in a browser (recommended:
 2. Open `index.html` in a modern browser.
 
 Notes:
-- Some browsers block audio autoplay; press the **AUDIO** button if sound doesn't start automatically.
+- Some browsers block audio autoplay; click, tap, or press a key to start the music.
 
 ---
 

@@ -1,3 +1,20 @@
+// Start background music independently of weather and WebGL initialization.
+const bgMusic = document.getElementById('bg-music');
+bgMusic.volume = 0.6;
+
+function startMusic() {
+    bgMusic.play().then(() => {
+        document.removeEventListener('click', startMusic);
+        document.removeEventListener('keydown', startMusic);
+    }).catch(error => {
+        if (error.name !== 'NotAllowedError') console.warn('Music playback failed', error);
+    });
+}
+
+document.addEventListener('click', startMusic);
+document.addEventListener('keydown', startMusic);
+startMusic();
+
 // Cursor
 const cursor = document.getElementById('custom-cursor');
 const trailCanvas = document.getElementById('trail-canvas');
@@ -183,50 +200,13 @@ const coloredLight = new THREE.PointLight(0x00f0ff, 2, 20);
 coloredLight.position.set(-5, -5, 5);
 scene.add(coloredLight);
 
-// Music
-const musicBtn = document.getElementById('musicBtn');
-const bgMusic = document.getElementById('bg-music');
-
-musicBtn.addEventListener('click', () => {
-    if (bgMusic.paused) {
-        bgMusic.play();
-        musicBtn.innerText = "AUDIO: ON";
-        musicBtn.style.background = "rgba(0, 240, 255, 0.2)";
-        musicBtn.style.borderColor = "var(--primary)";
-    } else {
-        bgMusic.pause();
-        musicBtn.innerText = "AUDIO: OFF";
-        musicBtn.style.background = "";
-        musicBtn.style.borderColor = "";
-    }
-});
-
-
 const simplex = new SimplexNoise();
 const loader = document.getElementById('loader');
-
-let audioCtx, osc, gainNode;
-function initAudio() {
-    const audio = document.getElementById('bg-music');
-    const btn = document.getElementById('musicBtn');
-    
-    if (audio.paused) {
-        audio.volume = 0.6;
-        audio.play().then(() => {
-            btn.innerText = "AUDIO: ON";
-            btn.style.background = "rgba(0, 240, 255, 0.2)";
-            btn.style.borderColor = "var(--primary)";
-        }).catch(error => {
-            console.log("Audio autoplay blocked by browser, waiting for interaction.");
-        });
-    }
-}
 
 // Search Func
 async function triggerSearch() {
     const input = document.getElementById('cityInput').value.trim();
     loader.style.display = 'block';
-    initAudio();
 
     try {
         let latitude, longitude, name, country, timezone;
@@ -388,7 +368,3 @@ triggerSearch();
 document.getElementById('cityInput').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') triggerSearch();
 });
-
-// document.body.addEventListener('click', initAudio, { once: true });
-
-// document.body.addEventListener('touchstart', initAudio, { once: true });

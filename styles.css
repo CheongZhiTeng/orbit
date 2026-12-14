@@ -124,25 +124,6 @@ header {
     gap: 15px;
 }
 
-.btn-audio {
-    background: var(--glass);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: white;
-    padding: 10px 20px;
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 1rem;
-    cursor: pointer;
-    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-    transition: 0.3s;
-}
-
-.btn-audio:hover {
-    background: var(--primary);
-    color: black;
-    border-color: var(--primary);
-}
-
 .brand {
     font-family: 'Share Tech Mono', monospace;
     font-size: 1.5rem;
@@ -305,11 +286,6 @@ input {
         flex-direction: column;
         width: 100%;
         gap: 15px;
-    }
-
-    .btn-audio {
-        width: 45%; 
-        margin-left: 60%;
     }
 
     .brand {
