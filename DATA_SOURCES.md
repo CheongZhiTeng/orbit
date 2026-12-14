@@ -18,3 +18,7 @@ CelesTrak GP documentation and usage policy and PeeringDB AUP returned HTTP 403 
 The four orbital examples are original synthetic mean elements authored here, fixed to 2026-01-01 00:00 UTC with invented phase and orientation. They illustrate orbit classes only. The clock cycles over one sample day and pauses in the background. Propagate locally each simulated second and interpolate in globe space. No external GP catalog or live tracking. Estimated altitude uses WGS84 geodetic conversion. The optional line samples one period in Earth-fixed coordinates.
 
 [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js) is served locally with its MIT license. The numerical test uses [Vallado et al. SGP4 verification case 00005](https://celestrak.org/publications/AIAA/2006-6753/). Future live data requires [GP format](https://celestrak.org/NORAD/documentation/gp-data-formats.php) and [usage policy](https://celestrak.org/usage-policy.php) verification.
+
+## Network schematic
+
+ORBIT original educational example, December 2026. Nine regional anchors and illustrative pairings are authored for this project. White dots represent regional examples, arcs are hypothetical connections and moving dots are simulated flow. The view has no facility data, latency readings, physical cable geometry or measured traffic. No redistribution rights assumed for [PeeringDB](https://www.peeringdb.com/aup) or [TeleGeography](https://www2.telegeography.com/submarine-cable-faqs-frequently-asked-questions). No active probes. Static local module, loaded on first entry.

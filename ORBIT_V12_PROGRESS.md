@@ -3,7 +3,7 @@
 - [x] M0 audited f12c8aa, ran the baseline smoke suite and reviewed four screenshots. See ORBIT_V12_AUDIT.md.
 - [x] M1 responsive GUI and shared scene
 - [x] M2 civilian satellite system
-- [ ] M3 educational network
+- [x] M3 educational network
 - [ ] M4 polish and QA
 
 ## M1 stable checkpoint
@@ -26,3 +26,7 @@ Software WebGL figures vary with host load. Desktop 60 FPS remains unverified. g
 ## M2 simulation
 
 M1 checkpoint aa6f497. Added lazy satellite.mjs and MIT satellite.js with synthetic civilian fixtures. overlay.js handles reusable depth-tested geometry and pointer selection. Integrated through console.js, globe.js, script.js, index.html and styles.css. The panel includes search, category, focus, pause, estimated altitude, clear and one optional path. node tests/orbits.mjs passed reference and coordinate round-trip checks. Chromium selected ISS, enabled the path, paused, filtered Terra, then returned to Earth without page errors. Source restrictions documented in DATA_SOURCES.md. M3 follows using original regional diagrams.
+
+## M3 schematic
+
+Added network.mjs, regional selectors, independent node and link visibility and a simulated flow toggle. console.js manages activation and disposal. globe.js lowers land intensity for overlays. Verified Southeast Asia selection, highlighted pairings and SCHEMATIC label with Chromium, reviewed the screenshot and tuned contrast. Source data and latency remain unavailable. Cross-mode QA follows.

@@ -96,6 +96,7 @@ function createGlobe(canvas, state) {
     size: { value: 1 },
     night: { value: 0 },
     reveal: { value: 1 },
+    brightness: { value: 1 },
   };
   const land = add(
     new T.Points(
@@ -105,7 +106,7 @@ function createGlobe(canvas, state) {
         depthWrite: false,
         uniforms,
         vertexShader: `
-      uniform float clock,size,night,reveal;
+      uniform float clock,size,night,reveal,brightness;
       varying float intensity;
       void main(){
         float seed=fract(sin(dot(position,vec3(23.3,41.8,15.1)))*1234.5);
@@ -113,7 +114,7 @@ function createGlobe(canvas, state) {
         float wave=pow(max(0.,cos(position.y*6.+position.x*4.-clock*1.4)),12.);
         vec4 p=modelViewMatrix*vec4(position,1.);
         float face=dot(normalize(normalMatrix*position),normalize(-p.xyz));
-        intensity=smoothstep(-.01,.32,face)*(.67+.14*sin(clock*(.8+seed)+seed*61.)+.24*wave+.4*city)*smoothstep(seed*.58,seed*.58+.42,reveal);
+        intensity=brightness*smoothstep(-.01,.32,face)*(.67+.14*sin(clock*(.8+seed)+seed*61.)+.24*wave+.4*city)*smoothstep(seed*.58,seed*.58+.42,reveal);
         gl_Position=projectionMatrix*p;
         gl_PointSize=max(1.25,size*(.85+seed*.32+.82*city)*7./(-p.z));
       }`,
@@ -349,7 +350,10 @@ function createGlobe(canvas, state) {
     if (level !== state.level) quality();
     const speed = state.reduced ? 0 : dt;
     uniforms.clock.value = t;
-    uniforms.night.value = Number(state.night);
+    uniforms.night.value = Number(state.night && state.layers.has('weather'));
+    const strength = state.mode === 'network' ? 0.27 : state.mode === 'satellite' ? 0.54 : 1;
+    uniforms.brightness.value +=
+      (strength - uniforms.brightness.value) * (state.reduced ? 1 : Math.min(1, dt * 10));
     controls.update();
     if (focus > 0) {
       focus = Math.max(0, focus - (state.reduced ? 1 : dt / 1.35));

@@ -79,6 +79,9 @@ function createLayers(state) {
   const base = ['earth', 'weather'];
   const all = [...base, 'satellite', 'network'];
   for (const [key, title, symbol, group, modes] of [
+    ['nodes', 'Regional nodes', 'waypoints', 'Diagram', ['network']],
+    ['links', 'Example links', 'route', 'Diagram', ['network']],
+    ['packets', 'Simulated flow', 'activity', 'Diagram', ['network']],
     ['objects', 'Satellite markers', 'satellite', 'Simulation', ['satellite']],
     ['land', 'Land particles', 'earth', 'Surface', all],
     ['coast', 'Coastlines', 'mountain', 'Surface', all],
@@ -289,7 +292,8 @@ function setupConsole() {
           failed(error);
         }
       };
-      status('SIMULATION', 'Orbital examples');
+      if (mode === 'satellite') status('SIMULATION', 'Orbital examples');
+      else status('SCHEMATIC', 'ORBIT demo');
     } catch (error) {
       failed(error);
     }
@@ -325,9 +329,7 @@ function setupConsole() {
           { earth: 'map-pin', weather: 'cloud-sun', satellite: 'satellite', network: 'waypoints' }[mode],
       );
     if (!weather) {
-      $('other').textContent = 'This layer is unavailable. Explore Earth or search for a location.';
       $('compactPlace').textContent = active.textContent.trim();
-      $('compactTemp').textContent = 'Unavailable';
     } else {
       $('compactPlace').textContent = $('locDisp').textContent;
       $('compactTemp').textContent = state.weather.summary || '';
@@ -335,7 +337,7 @@ function setupConsole() {
     layers.render();
     renderStatus();
     if (weather && !request && load) refresh();
-    if (mode === 'satellite') openMode(mode);
+    if (!weather) openMode(mode);
     if (mode === 'weather' && compact.matches) showPanel('right', true);
   }
   window.addEventListener('hashchange', route);
