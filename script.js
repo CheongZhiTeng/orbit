@@ -21,7 +21,6 @@ startMusic();
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const state = {
-  mode: null,
   selected: null,
   weather: {
     status: 'loading',
@@ -47,7 +46,7 @@ const state = {
   boost: 0,
   busy: false,
 };
-state.layers = createLayers(state);
+state.layers = createLayers();
 function preferredLevel() {
   const setting = state.layers.preferences.quality;
   return setting === 'auto' ? (innerWidth <= 768 ? 1 : 2) : Number(setting);

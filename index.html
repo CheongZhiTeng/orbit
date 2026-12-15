@@ -36,7 +36,7 @@
     <meta name="twitter:image" content="assets/favicon.svg" />
 
     <link rel="icon" href="assets/favicon.svg" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=home" />
   </head>
   <body>
     <audio id="bg-music" loop src="assets/music2.mp3"></audio>
@@ -57,14 +57,6 @@
           </svg>
           <div>ORBIT<small>ENDFIELD INDUSTRIES</small></div>
         </div>
-        <nav aria-label="Visualization">
-          <a href="#earth"
-            ><svg aria-hidden="true"><use href="assets/icons.svg#earth" /></svg> Earth</a
-          >
-          <a href="#weather"
-            ><svg aria-hidden="true"><use href="assets/icons.svg#cloud-sun" /></svg> Weather</a
-          >
-        </nav>
         <div class="actions">
           <div class="utc"><time id="utc"></time> UTC</div>
           <button id="openSearch" aria-label="Search locations">
@@ -116,8 +108,8 @@
       </aside>
       <aside id="inspector" aria-labelledby="contextTitle" class="panel">
         <h2>
-          <svg aria-hidden="true"><use href="assets/icons.svg#map-pin" /></svg>
-          <span id="contextTitle">Location</span
+          <svg aria-hidden="true"><use href="assets/icons.svg#cloud-sun" /></svg>
+          <span id="contextTitle">Weather</span
           ><button aria-label="Close inspector" data-close="right">
             <svg aria-hidden="true"><use href="assets/icons.svg#panel-right-close" /></svg>
           </button>
@@ -172,7 +164,7 @@
               <dd id="local">--:--:--</dd>
             </div>
           </dl>
-          <div id="weatherExtra" hidden>
+          <div id="weatherExtra">
             <small>Wind animation</small
             ><canvas id="wave" width="300" height="74" aria-hidden="true"></canvas>
             <div id="direction"></div>
@@ -244,9 +236,9 @@
     <script src="assets/atlas.js?v=coast"></script>
     <script src="weather-arcs.js"></script>
     <script src="globe.js?v=weather"></script>
-    <script src="effects.js"></script>
+    <script src="effects.js?v=home"></script>
     <script src="weather.js"></script>
-    <script src="console.js?v=weather"></script>
-    <script src="script.js"></script>
+    <script src="console.js?v=home"></script>
+    <script src="script.js?v=home"></script>
   </body>
 </html>

@@ -241,7 +241,7 @@ function createEffects(state) {
       c.stroke();
     }
     c.restore();
-    if (state.mode !== 'weather') return;
+    if ($('inspector').hidden) return;
     wave.clearRect(0, 0, 300, 74);
     wave.strokeStyle = state.color;
     wave.lineWidth = 2;

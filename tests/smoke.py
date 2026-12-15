@@ -123,21 +123,19 @@ def exercise(p):
     p.keyboard.press("Escape")
     assert p.evaluate("!state.layers.has('coast')")
     p.evaluate("window.initial = globe")
-    for mode in ("weather", "earth") * 2:
-        p.click(f'a[href="#{mode}"]')
-        p.wait_for_function("mode => state.mode === mode", arg=mode)
-        p.keyboard.press("Escape")
-        assert p.evaluate("globe === initial")
+    assert p.is_hidden("#inspector")
+    p.click("#peek")
+    assert p.is_visible("#wave")
+    assert p.inner_text("#direction") == "Wind from 160°"
+    p.keyboard.press("Escape")
     p.set_viewport_size(dict(width=1280,height=800))
-    assert p.locator('nav a').count() == 2
-    assert not p.evaluate("state.layers.has('arcs')")
-    p.click('a[href="#weather"]')
-    p.wait_for_function("state.layers.has('arcs')")
+    assert p.locator('nav, a[href="#earth"], a[href="#weather"]').count() == 0
+    p.wait_for_function("state.layers.has('arcs') && !inspector.hidden")
+    p.wait_for_function("wave.getContext('2d').getImageData(0,0,300,74).data.some(Boolean)")
     p.click('label:has-text("Decorative arcs")')
     assert not p.evaluate("state.layers.has('arcs')")
     p.click('label:has-text("Decorative arcs")')
     assert p.evaluate("state.layers.has('arcs')")
-    p.click('a[href="#earth"]')
     p.wait_for_function("state.selected?.type==='location'")
     assert p.evaluate("globe === initial")
     p.click("#focus")
@@ -145,18 +143,18 @@ def exercise(p):
     p.evaluate("Promise.all([search('London'),search('Sydney')])")
     assert p.evaluate("lastQuery === 'Sydney'")
     p.click("#clean")
-    assert p.is_hidden("nav")
+    assert p.is_hidden("header")
     p.keyboard.press("Escape")
-    assert p.is_visible("nav")
+    assert p.is_visible("header")
     mode = "fail"
     p.reload()
     p.wait_for_function("state.weather.status === 'unavailable'")
     assert p.evaluate("!!globe && !state.weather.place")
     mode = ""
-    for old in ("network", "satellite"):
+    for old in ("earth", "weather", "network", "satellite"):
         p.goto(f"http://127.0.0.1:{server.server_port}/?legacy#{old}")
-        p.wait_for_function("state.mode === 'earth' && !!globe")
-        assert not p.evaluate("state.layers.has('arcs')")
+        p.wait_for_function("!!globe && state.layers.has('arcs') && boot.hidden")
+        assert p.is_visible("#wave")
     p.add_init_script("""HTMLCanvasElement.prototype.getContext = new Proxy(
         HTMLCanvasElement.prototype.getContext, {apply(t,s,a) {
             return a[0].includes('webgl') ? null : t.apply(s,a);
@@ -164,7 +162,7 @@ def exercise(p):
     p.reload()
     p.wait_for_function("!globe && tempDisp.textContent==='29°' && boot.hidden")
     assert not errors, errors
-    print("Passed: startup, five viewports, weather, two modes, decorative arcs, search cancellation, provider failures, controls, audio and static fallback")
+    print("Passed: startup, five viewports, weather, unified homepage and legacy links, decorative arcs, search cancellation, provider failures, controls, audio and static fallback")
 
 
 if __name__ == "__main__":

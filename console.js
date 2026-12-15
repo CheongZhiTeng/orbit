@@ -1,5 +1,5 @@
-// A mounted layer may own scene objects and event handlers. Its cleanup runs on every exit.
-function createLayers(state) {
+// Dispose scene resources when a layer is disabled.
+function createLayers() {
   const mounted = new Map();
   const definitions = new Map();
   let saved = {};
@@ -27,8 +27,7 @@ function createLayers(state) {
   }
   function sync() {
     for (const [key, definition] of definitions) {
-      const active = definition.modes.includes(state.mode) && preferences[key];
-      if (!active) {
+      if (!preferences[key]) {
         remove(key);
         continue;
       }
@@ -45,7 +44,6 @@ function createLayers(state) {
     list.replaceChildren();
     let group = '';
     for (const [key, d] of definitions) {
-      if (!d.modes.includes(state.mode)) continue;
       if (group !== d.group) {
         group = d.group;
         const heading = document.createElement('div');
@@ -76,22 +74,20 @@ function createLayers(state) {
       }
     }
   }
-  const base = ['earth', 'weather'];
-  for (const [key, title, symbol, group, modes] of [
-    ['coast', 'Coastlines', 'mountain', 'Surface', base],
-    ['grid', 'Coordinate grid', 'grid-2x2', 'Surface', base],
-    ['pin', 'Location marker', 'map-pin', 'Surface', base],
-    ['weather', 'Weather effects', 'cloud-sun', 'Atmosphere', base],
-    ['rings', 'Orbital trails', 'orbit', 'Scene effects', base],
-    ['flow', 'Simulated flow', 'route', 'Scene effects', base],
-    ['stars', 'Star field', 'sparkles', 'Scene effects', base],
+  for (const [key, title, symbol, group] of [
+    ['coast', 'Coastlines', 'mountain', 'Surface'],
+    ['grid', 'Coordinate grid', 'grid-2x2', 'Surface'],
+    ['pin', 'Location marker', 'map-pin', 'Surface'],
+    ['weather', 'Weather effects', 'cloud-sun', 'Atmosphere'],
+    ['rings', 'Orbital trails', 'orbit', 'Scene effects'],
+    ['flow', 'Simulated flow', 'route', 'Scene effects'],
+    ['stars', 'Star field', 'sparkles', 'Scene effects'],
   ])
-    register(key, { title, icon: symbol, group, modes });
+    register(key, { title, icon: symbol, group });
   register('arcs', {
     title: 'Decorative arcs',
     icon: 'waypoints',
     group: 'Scene effects',
-    modes: ['weather'],
     mount: () => globe?.weatherArcs(),
   });
   preferences.quality = ['auto', '0', '1', '2'].includes(saved.quality) ? saved.quality : 'auto';
@@ -221,7 +217,7 @@ function setupConsole() {
     if (reset) globe?.reset();
     const place = state.selected;
     if (place) globe?.orient(place.lat, place.lon);
-    else if (state.weather.place && state.mode === 'earth')
+    else if (state.weather.place)
       globe?.locate(state.weather.place.lat, state.weather.place.lon);
   }
   $('reset').onclick = () => focus(true);
@@ -244,39 +240,6 @@ function setupConsole() {
     }
     if (e.target === $('webgl') && globe) globe.key(e);
   });
-  const links = [...document.querySelectorAll('nav a')];
-  function route() {
-    const active = links.find((a) => a.hash === location.hash) || links[0];
-    for (const a of links)
-      if (a === active) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    const mode = active.hash.slice(1);
-    if (state.mode === mode) return;
-    $('inspector').scrollTop = 0;
-    $('layers').scrollTop = 0;
-    closeSearch();
-    if (drawer) showPanel(drawer, false);
-    state.mode = mode;
-    if (!compact.matches && mode === 'weather') showPanel('right', true, false);
-    state.selected = state.weather.place;
-    $('weatherExtra').hidden = mode !== 'weather';
-    $('contextTitle').textContent = mode === 'earth' ? 'Location' : mode;
-    $('layerTitle').textContent = mode + ' layers';
-    $('inspector')
-      .querySelector('h2 svg use')
-      .setAttribute(
-        'href',
-        'assets/icons.svg#' +
-          { earth: 'map-pin', weather: 'cloud-sun' }[mode],
-      );
-    $('compactPlace').textContent = state.weather.place?.name || $('locDisp').textContent;
-    $('compactTemp').textContent = state.weather.summary || '';
-    layers.render();
-    renderStatus();
-    if (!request) refresh();
-    if (mode === 'weather' && compact.matches) showPanel('right', true);
-  }
-  window.addEventListener('hashchange', route);
   document.querySelector('form').onsubmit = (e) => {
     e.preventDefault();
     const query = $('cityInput').value.trim();
@@ -285,5 +248,7 @@ function setupConsole() {
     if (compact.matches && $('openSearch').offsetWidth) $('openSearch').focus();
     search(query);
   };
-  route();
+  layers.render();
+  renderStatus();
+  refresh();
 }

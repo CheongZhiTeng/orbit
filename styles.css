@@ -69,11 +69,9 @@ input[type='range'] {
   cursor: pointer;
 }
 button,
-nav a,
 .brand,
 header,
 .actions,
-nav,
 form,
 h2,
 label,
@@ -97,8 +95,7 @@ button {
     background 0.18s,
     color 0.18s;
 }
-button:hover,
-nav a:hover {
+button:hover {
   color: white;
   background: #ffffff09;
 }
@@ -192,31 +189,6 @@ header {
   width: 40px;
   height: 40px;
   color: var(--accent);
-}
-nav {
-  height: 100%;
-  gap: clamp(0px, 0.6vw, 16px);
-}
-nav a {
-  position: relative;
-  text-decoration: none;
-  color: var(--sub);
-  height: 100%;
-  padding: 0 13px;
-  gap: 9px;
-  font-size: 13px;
-  font-weight: 550;
-}
-nav a[aria-current] {
-  color: var(--accent);
-  background: linear-gradient(transparent, #ffeb000c);
-}
-nav a[aria-current]:after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: var(--accent);
 }
 .actions {
   margin-left: auto;
@@ -609,12 +581,6 @@ dialog a {
   header {
     gap: 14px;
   }
-  nav a {
-    padding: 0 8px;
-  }
-  nav {
-    gap: 0;
-  }
   .utc {
     display: none;
   }
@@ -698,9 +664,6 @@ dialog a {
     width: auto;
     z-index: 2;
   }
-  header.searching nav {
-    visibility: hidden;
-  }
   header.searching .brand,
   header.searching .actions > button,
   header.searching .utc {
@@ -715,26 +678,10 @@ dialog a {
 }
 @media (max-width: 860px) and (min-height: 501px) {
   :root {
-    --top: calc(108px + env(safe-area-inset-top));
+    --top: calc(60px + env(safe-area-inset-top));
   }
   header {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: 60px 48px;
     gap: 0;
-  }
-  nav {
-    grid-column: 1/-1;
-    grid-row: 2;
-    justify-content: space-between;
-    border-top: 1px solid var(--line);
-  }
-  nav a {
-    justify-content: center;
-    flex: 1;
-    font-size: 12px;
-    padding: 0 3px;
-    gap: 5px;
   }
   .brand {
     font-size: 19px;
@@ -755,7 +702,6 @@ dialog a {
   :root {
     --side: 14px;
   }
-  nav svg,
   #version {
     display: none;
   }
@@ -788,9 +734,6 @@ dialog a {
   .utc {
     display: none;
   }
-  nav a {
-    font-size: 11px;
-  }
   #epoch {
     font-size: 0;
   }
@@ -801,14 +744,9 @@ dialog a {
     --bottom: calc(32px + env(safe-area-inset-bottom));
   }
   .brand div,
-  nav svg,
   #version,
   .launch span {
     display: none;
-  }
-  nav a {
-    font-size: 12px;
-    padding: 0 7px;
   }
   header {
     gap: 8px;
@@ -836,10 +774,6 @@ dialog a {
 @media (max-height: 500px) and (max-width: 530px) {
   .brand {
     display: none;
-  }
-  nav a {
-    font-size: 11px;
-    padding: 0 4px;
   }
   header {
     padding-inline: 4px;
@@ -947,17 +881,9 @@ body:has(#boot:not([hidden])) main {
   }
 }
 
-@media (max-width: 860px) and (min-height: 501px) {
-  header.searching nav {
-    visibility: visible;
-  }
-}
 @media (max-width: 1200px) and (min-width: 1041px) {
   header {
     gap: 8px;
-  }
-  nav a {
-    padding: 0 7px;
   }
   .actions {
     gap: 4px;
@@ -971,10 +897,6 @@ body:has(#boot:not([hidden])) main {
 @media (max-height: 500px) and (max-width: 480px) {
   #tools {
     padding: 0;
-  }
-  nav a {
-    font-size: 10px;
-    padding: 0 2px;
   }
   #tools button {
     min-width: 42px;
