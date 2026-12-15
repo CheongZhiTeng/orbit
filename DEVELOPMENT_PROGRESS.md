@@ -8,3 +8,4 @@
 - Desktop shows weather immediately. Compact screens open details from the summary. Skip waveform drawing when the inspector is closed.
 - Passed node --check for root scripts, git diff --check and python tests/smoke.py (Chromium, intercepted provider responses). Covered five sizes, location search, weather, waveform, arc toggles, legacy fragments, errors and static fallback.
 - Deployment target confirmed as GitHub Pages from main at /. Direct domain checks blocked by the cloud proxy (403). Verify deployment through GitHub.
+- Published b908c92 to main. GitHub Pages run 49433395153 succeeded and Pages reported the matching revision as built. The proxy also denied Open-Meteo (403), so live weather and the custom domain remain unverified from this environment.
