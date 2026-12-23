@@ -258,16 +258,9 @@ dialog,
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
-#layers,
-#leftOpen {
-  left: var(--side);
-}
 #inspector,
 #rightOpen {
   right: var(--side);
-}
-#layers {
-  width: clamp(228px, 17.7vw, 266px);
 }
 #inspector {
   width: clamp(268px, 21vw, 318px);
@@ -293,23 +286,12 @@ h2 > svg {
 h2 button {
   margin-left: auto;
 }
-#layerList {
-  padding: 4px 16px 12px;
-}
-.layer-heading,
 #weatherExtra small {
   font-size: 10px;
   letter-spacing: 1.6px;
   color: var(--muted);
   font-weight: 650;
   text-transform: uppercase;
-}
-.layer-heading {
-  padding: 16px 0 6px;
-}
-.layer-heading:not(:first-child) {
-  border-top: 1px solid var(--line);
-  margin-top: 8px;
 }
 label {
   font-size: 13px;
@@ -594,9 +576,6 @@ dialog a {
     max-height: calc(100dvh - var(--top) - 8px);
     width: min(100%, 420px) !important;
     padding-bottom: env(safe-area-inset-bottom);
-  }
-  #layers {
-    left: 0;
   }
   #inspector {
     right: 0;
@@ -940,12 +919,6 @@ body:has(#boot:not([hidden])) main {
   .glitch {
     animation: none;
   }
-}
-#layers h2 {
-  letter-spacing: 1px;
-  font-size: 10.5px;
-  gap: 7px;
-  padding-left: 14px;
 }
 .low-motion *,
 .low-motion *:before,

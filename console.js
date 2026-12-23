@@ -1,4 +1,4 @@
-// Dispose scene resources when a layer is disabled.
+// Preserve visibility preferences saved by earlier versions.
 function createLayers() {
   const mounted = new Map();
   const definitions = new Map();
@@ -39,31 +39,6 @@ function createLayers() {
         }
     }
   }
-  function render() {
-    const list = $('layerList');
-    list.replaceChildren();
-    let group = '';
-    for (const [key, d] of definitions) {
-      if (group !== d.group) {
-        group = d.group;
-        const heading = document.createElement('div');
-        heading.className = 'layer-heading';
-        heading.textContent = group;
-        list.append(heading);
-      }
-      const label = document.createElement('label');
-      label.innerHTML = icon(d.icon) + d.title + '<input type="checkbox" role="switch">';
-      const input = label.querySelector('input');
-      input.checked = preferences[key];
-      input.onchange = () => {
-        preferences[key] = input.checked;
-        save();
-        sync();
-      };
-      list.append(label);
-    }
-    sync();
-  }
   function update(dt, t) {
     for (const [key, layer] of mounted) {
       try {
@@ -74,28 +49,14 @@ function createLayers() {
       }
     }
   }
-  for (const [key, title, symbol, group] of [
-    ['coast', 'Coastlines', 'mountain', 'Surface'],
-    ['grid', 'Coordinate grid', 'grid-2x2', 'Surface'],
-    ['pin', 'Location marker', 'map-pin', 'Surface'],
-    ['weather', 'Weather effects', 'cloud-sun', 'Atmosphere'],
-    ['rings', 'Orbital trails', 'orbit', 'Scene effects'],
-    ['flow', 'Simulated flow', 'route', 'Scene effects'],
-    ['stars', 'Star field', 'sparkles', 'Scene effects'],
-  ])
-    register(key, { title, icon: symbol, group });
-  register('arcs', {
-    title: 'Decorative arcs',
-    icon: 'waypoints',
-    group: 'Scene effects',
-    mount: () => globe?.weatherArcs(),
-  });
+  for (const key of ['coast', 'grid', 'pin', 'weather', 'rings', 'flow', 'stars'])
+    register(key, {});
+  register('arcs', { mount: () => globe?.weatherArcs() });
   preferences.quality = ['auto', '0', '1', '2'].includes(saved.quality) ? saved.quality : 'auto';
   preferences.motion = saved.motion === true;
   preferences.rotate = saved.rotate !== false;
   return {
-    register,
-    render,
+    sync,
     update,
     has: (key) => mounted.has(key),
     preferences,
@@ -111,19 +72,19 @@ function setupConsole() {
     prefs = layers.preferences;
   const compact = matchMedia('(max-width:1040px),(max-height:590px)');
   const header = document.querySelector('header');
-  const panels = { left: $('layers'), right: $('inspector') };
-  let drawer = null;
-  function showPanel(side, visible, restore = true) {
-    const panel = panels[side],
-      opener = side === 'right' && compact.matches ? $('peek') : $(side + 'Open');
+  const panel = $('inspector');
+  const launch = $('rightOpen');
+  const peek = $('peek');
+  const shade = $('shade');
+  function showPanel(visible, restore = true) {
+    const opener = compact.matches ? peek : launch;
     panel.hidden = !visible;
-    $(side + 'Open').hidden = visible;
+    launch.hidden = visible;
     opener.setAttribute('aria-expanded', String(visible));
+    shade.hidden = !compact.matches || !visible;
+    for (const node of document.querySelectorAll('header,footer,.launch,#tools,#peek,#webgl'))
+      node.inert = !shade.hidden;
     if (compact.matches) {
-      drawer = visible ? side : null;
-      $('shade').hidden = !visible;
-      for (const node of document.querySelectorAll('header,footer,.launch,#tools,#peek,#webgl'))
-        node.inert = visible;
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-modal', 'true');
     } else {
@@ -133,22 +94,13 @@ function setupConsole() {
     if (restore) (visible ? panel.querySelector('button') : opener).focus();
   }
   function layout() {
-    if (drawer) showPanel(drawer, false, false);
-    drawer = null;
-    $('shade').hidden = true;
-    for (const node of document.querySelectorAll('header,footer,.launch,#tools,#peek,#webgl'))
-      node.inert = false;
-    for (const side in panels) showPanel(side, !compact.matches, false);
+    showPanel(!compact.matches, false);
   }
   compact.onchange = layout;
   layout();
-  for (const side in panels) {
-    $(side + 'Open').onclick = () => showPanel(side, true);
-    panels[side].querySelector('button').onclick = () => showPanel(side, false);
-  }
-  $('peek').setAttribute('aria-controls', 'inspector');
-  $('peek').onclick = () => showPanel('right', true);
-  $('shade').onclick = () => showPanel(drawer, false);
+  peek.setAttribute('aria-controls', 'inspector');
+  peek.onclick = launch.onclick = () => showPanel(true);
+  shade.onclick = panel.querySelector('button').onclick = () => showPanel(false);
   $('preferences').onclick = () => $('settings').showModal();
   $('done').onclick = () => $('settings').close();
   $('settings').onclick = (e) => {
@@ -213,7 +165,7 @@ function setupConsole() {
   $('plus').onclick = () => globe?.zoom(0.84);
   $('minus').onclick = () => globe?.zoom(1.19);
   function focus(reset) {
-    if (drawer) showPanel(drawer, false);
+    if (!shade.hidden) showPanel(false);
     if (reset) globe?.reset();
     const place = state.selected;
     if (place) globe?.orient(place.lat, place.lon);
@@ -228,7 +180,7 @@ function setupConsole() {
     if ($('settings').open) return;
     if (e.key === 'Escape') {
       if (!$('boot').hidden) skip();
-      else if (drawer) showPanel(drawer, false);
+      else if (!shade.hidden) showPanel(false);
       else if (header.classList.contains('searching')) $('closeSearch').click();
       else if (document.body.classList.contains('clean')) clean();
       else if (document.activeElement.closest('.panel'))
@@ -248,7 +200,7 @@ function setupConsole() {
     if (compact.matches && $('openSearch').offsetWidth) $('openSearch').focus();
     search(query);
   };
-  layers.render();
+  layers.sync();
   renderStatus();
   refresh();
 }

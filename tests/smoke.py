@@ -60,6 +60,7 @@ def exercise(p):
     for width, height in [(320,568),(390,844),(768,1024),(1440,900),(1920,1080)]:
         p.set_viewport_size(dict(width=width, height=height))
         p.evaluate("document.fonts.ready")
+        assert p.locator("#layers, #leftOpen, #layerList, [aria-controls=layers]").count() == 0
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     p.set_viewport_size(dict(width=768, height=920))
     p.emulate_media(reduced_motion="reduce")
@@ -117,11 +118,7 @@ def exercise(p):
     p.mouse.up()
     p.mouse.wheel(0,40)
     p.wait_for_function("!bgMusic.paused && !!globe")
-    p.click("#leftOpen")
-    assert p.get_by_text("Land particles").count() == 0
-    p.click('label:has-text("Coastlines")')
-    p.keyboard.press("Escape")
-    assert p.evaluate("!state.layers.has('coast')")
+    assert p.evaluate("state.layers.has('coast')")
     p.evaluate("window.initial = globe")
     assert p.is_hidden("#inspector")
     p.click("#peek")
@@ -132,10 +129,10 @@ def exercise(p):
     assert p.locator('nav, a[href="#earth"], a[href="#weather"]').count() == 0
     p.wait_for_function("state.layers.has('arcs') && !inspector.hidden")
     p.wait_for_function("wave.getContext('2d').getImageData(0,0,300,74).data.some(Boolean)")
-    p.click('label:has-text("Decorative arcs")')
-    assert not p.evaluate("state.layers.has('arcs')")
-    p.click('label:has-text("Decorative arcs")')
-    assert p.evaluate("state.layers.has('arcs')")
+    p.get_by_role("button", name="Close inspector").click()
+    assert p.is_hidden("#inspector")
+    p.click("#rightOpen")
+    assert p.is_visible("#inspector")
     p.wait_for_function("state.selected?.type==='location'")
     assert p.evaluate("globe === initial")
     p.click("#focus")
@@ -147,9 +144,10 @@ def exercise(p):
     p.keyboard.press("Escape")
     assert p.is_visible("header")
     mode = "fail"
+    p.evaluate("localStorage.setItem('orbit-display', JSON.stringify({coast:false}))")
     p.reload()
     p.wait_for_function("state.weather.status === 'unavailable'")
-    assert p.evaluate("!!globe && !state.weather.place")
+    assert p.evaluate("!!globe && !state.weather.place && !state.layers.has('coast')")
     mode = ""
     for old in ("earth", "weather", "network", "satellite"):
         p.goto(f"http://127.0.0.1:{server.server_port}/?legacy#{old}")

@@ -36,7 +36,7 @@
     <meta name="twitter:image" content="assets/favicon.svg" />
 
     <link rel="icon" href="assets/favicon.svg" />
-    <link rel="stylesheet" href="styles.css?v=home" />
+    <link rel="stylesheet" href="styles.css?v=inspector" />
   </head>
   <body>
     <audio id="bg-music" loop src="assets/music2.mp3"></audio>
@@ -90,22 +90,9 @@
       </header>
       <div id="stage"><span id="static" hidden>3D view unavailable</span></div>
       <div id="shade" hidden></div>
-      <button class="launch" id="leftOpen" aria-controls="layers" aria-label="Show layers">
-        <svg aria-hidden="true"><use href="assets/icons.svg#layers" /></svg> <span>Layers</span>
-      </button>
       <button class="launch" id="rightOpen" aria-controls="inspector" aria-label="Show inspector">
         <svg aria-hidden="true"><use href="assets/icons.svg#map-pin" /></svg> <span>Inspector</span>
       </button>
-      <aside id="layers" aria-labelledby="layerTitle" class="panel">
-        <h2>
-          <svg aria-hidden="true"><use href="assets/icons.svg#layers" /></svg>
-          <span id="layerTitle">Layers</span
-          ><button aria-label="Close layers" data-close="left">
-            <svg aria-hidden="true"><use href="assets/icons.svg#panel-left-close" /></svg>
-          </button>
-        </h2>
-        <div id="layerList"></div>
-      </aside>
       <aside id="inspector" aria-labelledby="contextTitle" class="panel">
         <h2>
           <svg aria-hidden="true"><use href="assets/icons.svg#cloud-sun" /></svg>
@@ -238,7 +225,7 @@
     <script src="globe.js?v=weather"></script>
     <script src="effects.js?v=home"></script>
     <script src="weather.js"></script>
-    <script src="console.js?v=home"></script>
+    <script src="console.js?v=inspector"></script>
     <script src="script.js?v=home"></script>
   </body>
 </html>

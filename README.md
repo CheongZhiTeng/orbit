@@ -17,17 +17,17 @@ The [production site](https://orbit.endfield.link/) runs the published version. 
 
 ## Shared console
 
-Independent fan visualization. The homepage combines the globe and weather inspector. Search by place or decimal coordinates. The settings panel stores graphics and reduced-motion preferences locally. Toggle layers, drag or pinch, or focus the globe and use arrows and +/−. Escape dismisses drawers or exits clean view. On compact displays tap the location summary to inspect readings. See [data sources](DATA_SOURCES.md) and [progress](ORBIT_V12_PROGRESS.md).
+Independent fan visualization. The homepage combines the globe and weather inspector. Search by place or decimal coordinates. The settings panel stores graphics and reduced-motion preferences locally. Drag or pinch, or focus the globe and use arrows and +/−. Escape dismisses drawers or exits clean view. On compact displays tap the location summary to inspect readings. See [data sources](DATA_SOURCES.md) and [progress](ORBIT_V12_PROGRESS.md).
 
 - **Earth** opens on Johor, Malaysia. Search for a city or enter latitude and longitude separated by a comma.
 - **Weather** includes wind direction and an illustrative waveform. Model conditions refresh every ten minutes while the homepage is visible. The location clock uses local time. Model rain can differ from conditions on the street. On failure, the console marks the last successful result or shows that data is unavailable.
-  The optional Decorative arcs layer animates the original schematic paths on the globe. Reduced motion freezes the moving dots.
+  Decorative arcs follow the original schematic paths on the globe. Reduced motion freezes the moving dots.
 
 ## Orbital Atlas
 
 The yellow coastline segments use Natural Earth (public domain) via world-atlas 2. The local atlas contains only 1:110m coastline segments. The browser reads the packed local asset directly. Regenerate it only when changing the map, with Node and `world-atlas@2` and `topojson-client@3` available to `node tools/atlas.cjs`. The source license is included under assets/lib.
 
-The globe and decorative orbits live in `globe.js`. Weather arcs live in `weather-arcs.js`. Screen effects live in `effects.js`. The shared animation loop and weather requests live in `script.js` and `weather.js`. `console.js` manages panels and layers. Reduced motion suppresses the startup sequence, automatic rotation, flashes and bursts. Three.js r128, OrbitControls and the Inter, Rajdhani and Share Tech Mono fonts are served locally with their licenses in `assets/lib`.
+The globe and decorative orbits live in `globe.js`. Weather arcs live in `weather-arcs.js`. Screen effects live in `effects.js`. The shared animation loop and weather requests live in `script.js` and `weather.js`. `console.js` manages the inspector and scene layers. Reduced motion suppresses the startup sequence, automatic rotation, flashes and bursts. Three.js r128, OrbitControls and the Inter, Rajdhani and Share Tech Mono fonts are served locally with their licenses in `assets/lib`.
 
 ## ✅ Features
 
